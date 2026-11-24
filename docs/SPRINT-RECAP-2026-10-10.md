@@ -6,30 +6,30 @@ Dokumen ini merangkum permintaan awal, revisi yang disepakati, implementasi, dan
 
 ## 1. Tech Stack
 
-| Lapisan | Teknologi | Pemakaian |
-| --- | --- | --- |
-| Framework | Next.js 16, App Router | Website publik, portal, routing, rendering, API Route Handlers |
-| UI | React 19 | Komponen dan interaksi |
-| Bahasa | TypeScript 5 | Pemeriksaan tipe frontend dan backend |
-| Styling | Tailwind CSS 4 dan CSS custom | Responsive layout, tema divisi, light/dark mode |
-| Komponen | shadcn/ui, Base UI, Radix UI | Select, date picker, dialog, dropdown, tabs, popover, switch |
-| Animasi | Animate UI, Framer Motion, Motion | Button, sidebar, transisi dan interaksi |
-| Ikon | Lucide React | Navigasi, toolbar, action menu |
-| Rich text | Tiptap 3 | Bold, italic, underline, list, font, alignment, tabel; custom node voting |
-| Pencarian pilihan | cmdk | Command search, pencarian member dan multiselect |
-| Kalender | React Day Picker dan date-fns | Kalender, date range, format tanggal |
-| Grafik | Recharts 3 | Overview Surgery dan Big Fire |
-| Backend data | Supabase PostgreSQL | Profil, report, consent, consultation, announcement, voting, notifikasi |
-| Authentication | Supabase Auth + Discord OAuth | Login Discord, sesi dan callback |
-| Authorization | PostgreSQL RLS, SQL functions, pemeriksaan server | Pembatasan akses berdasarkan akun, divisi, jabatan, kepemilikan, mention |
-| File | Supabase Storage | Avatar dan lampiran; akses melalui signed URL sesuai kebutuhan |
-| Realtime | Supabase Realtime | Pembaruan notifikasi dan data yang berlangganan |
-| AI | Gemini API melalui server | Case Assistant berupa teks untuk GTA RP |
-| Export | docx, jsPDF, html-to-image | DOCX, PDF, preview gambar dokumen |
-| Runtime | Node.js >=20.9 dan npm | Development, build, dependency management |
-| Pengujian | Node.js test runner, TypeScript compiler, browser QA | Unit/regression tests, build, pemeriksaan interaksi |
-| Source control | Git dan GitHub | Repository AisyahAuliaAngelinee/dashboard-sahd |
-| Deployment | Vercel | Build dan deployment dari GitHub |
+| Lapisan           | Teknologi                                            | Pemakaian                                                                 |
+| ----------------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| Framework         | Next.js 16, App Router                               | Website publik, portal, routing, rendering, API Route Handlers            |
+| UI                | React 19                                             | Komponen dan interaksi                                                    |
+| Bahasa            | TypeScript 5                                         | Pemeriksaan tipe frontend dan backend                                     |
+| Styling           | Tailwind CSS 4 dan CSS custom                        | Responsive layout, tema divisi, light/dark mode                           |
+| Komponen          | shadcn/ui, Base UI, Radix UI                         | Select, date picker, dialog, dropdown, tabs, popover, switch              |
+| Animasi           | Animate UI, Framer Motion, Motion                    | Button, sidebar, transisi dan interaksi                                   |
+| Ikon              | Lucide React                                         | Navigasi, toolbar, action menu                                            |
+| Rich text         | Tiptap 3                                             | Bold, italic, underline, list, font, alignment, tabel; custom node voting |
+| Pencarian pilihan | cmdk                                                 | Command search, pencarian member dan multiselect                          |
+| Kalender          | React Day Picker dan date-fns                        | Kalender, date range, format tanggal                                      |
+| Grafik            | Recharts 3                                           | Overview Surgery dan Big Fire                                             |
+| Backend data      | Supabase PostgreSQL                                  | Profil, report, consent, consultation, announcement, voting, notifikasi   |
+| Authentication    | Supabase Auth + Discord OAuth                        | Login Discord, sesi dan callback                                          |
+| Authorization     | PostgreSQL RLS, SQL functions, pemeriksaan server    | Pembatasan akses berdasarkan akun, divisi, jabatan, kepemilikan, mention  |
+| File              | Supabase Storage                                     | Avatar dan lampiran; akses melalui signed URL sesuai kebutuhan            |
+| Realtime          | Supabase Realtime                                    | Pembaruan notifikasi dan data yang berlangganan                           |
+| AI                | Gemini API melalui server                            | Case Assistant berupa teks untuk GTA RP                                   |
+| Export            | docx, jsPDF, html-to-image                           | DOCX, PDF, preview gambar dokumen                                         |
+| Runtime           | Node.js >=20.9 dan npm                               | Development, build, dependency management                                 |
+| Pengujian         | Node.js test runner, TypeScript compiler, browser QA | Unit/regression tests, build, pemeriksaan interaksi                       |
+| Source control    | Git dan GitHub                                       | Repository AisyahAuliaAngelinee/dashboard-sahd                            |
+| Deployment        | Vercel                                               | Build dan deployment dari GitHub                                          |
 
 Versi dependency yang diminta tercatat pada `package.json`; versi terkunci ada di `package-lock.json`. shadcn/ui dan Animate UI juga berupa komponen source di repository.
 
@@ -309,14 +309,14 @@ Versi dependency yang diminta tercatat pada `package.json`; versi terkunci ada d
 
 ## 14. Ringkasan Kebijakan Akses
 
-| Pengguna | Akses utama |
-| --- | --- |
+| Pengguna              | Akses utama                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Member baru / Trainee | Consent CRUD, Case Assistant, Consultation create/delete sesuai kebijakan, Report MS/FD view-only, Trash milik sendiri |
-| Medical Service | Report MS full, Report FD view-only, consent full, assistant, consultation dengan approval berdasarkan mention |
-| Fire Department | Report FD full, Report MS view-only, consent full, assistant, consultation dengan approval berdasarkan mention |
-| Admin MS | Pengelolaan anggota sesuai batasan; consent/assistant/consultation/MS full, FD view-only |
-| Admin FD | Pengelolaan anggota sesuai batasan; consent/assistant/consultation/FD full, MS view-only |
-| Superadmin | Full access, dengan perlindungan terhadap penghapusan/penurunan Superadmin terakhir |
+| Medical Service       | Report MS full, Report FD view-only, consent full, assistant, consultation dengan approval berdasarkan mention         |
+| Fire Department       | Report FD full, Report MS view-only, consent full, assistant, consultation dengan approval berdasarkan mention         |
+| Admin MS              | Pengelolaan anggota sesuai batasan; consent/assistant/consultation/MS full, FD view-only                               |
+| Admin FD              | Pengelolaan anggota sesuai batasan; consent/assistant/consultation/FD full, MS view-only                               |
+| Superadmin            | Full access, dengan perlindungan terhadap penghapusan/penurunan Superadmin terakhir                                    |
 
 Pengecualian terbaru: **Announcement full access untuk semua anggota aktif**; **Plastic Surgery full access untuk non-Trainee**. Report view-only tidak boleh mengubah payment atau menambah attachment. Badge payment tetap dapat dibaca.
 
@@ -590,54 +590,54 @@ erDiagram
 
 ### D.1 Tabel bisnis dan identitas
 
-| Tabel | Primary key | Kolom penting | Fungsi dan catatan |
-| --- | --- | --- | --- |
-| `auth.users` | id | Identitas login yang dikelola Supabase | Akun auth; bukan tabel profil aplikasi |
-| `auth.identities` | Dikelola Supabase | user_id, provider | Identitas provider Discord; provider lama dapat tetap ada |
-| `auth.sessions` | id | user_id, created_at | Pemeriksaan sesi, termasuk batas usia sesi aplikasi |
-| `public.profiles` | id, FK auth.users | display_name, badge_number, role, access_role, division, job_title, teams, avatar_path, provider_avatar_url, providers, notifications_enabled, tutorial_completed_at, is_active, created_at | Profil, organisasi dan akses; posisi multi-nilai disimpan sebagai teks dipisahkan koma |
-| `public.medical_reports` | id | created_by, created_by_name, case_title, title, category, payment_status, draft, report_text, created_at, updated_at, deleted_at, deleted_by, purge_after | Surgery Report; detail form/attachment/consent links berada di draft JSONB |
-| `public.fire_reports` | id | title, status, draft, report_text, created_by, created_by_name, created_at, updated_at, deleted_at, deleted_by, purge_after | Big Fire; commander, personil dan attachment berada di draft |
-| `public.plastic_reports` | id | title, draft, report_text, created_by, created_by_name, created_at, updated_at, deleted_at, deleted_by, purge_after | Plastic Surgery; payment dan attachment berada di draft JSONB, bukan kolom payment_status terpisah |
-| `public.patient_consents` | id | created_by, created_by_name, data, share_token, created_at, updated_at, deleted_at, deleted_by, purge_after | Dokumen consent; share_token unik |
-| `public.consultations` | id | name, dob, contact, job, complaint, notes, doctor_name, appointment_date, status, division, mentions, cancellation_reason, created_by, created_by_name, created_at, deleted_at, deleted_by, purge_after | Janji temu; status dan keterangan pembatalan |
-| `public.consultation_recipients` | consultation_id + recipient_id | Kedua kolom FK | Snapshot penerima mention; cascade saat parent dihapus |
-| `public.announcements` | id | title, subtitle, body_text, body_json, attachments, status, is_pinned, created_by, created_by_name, created_at, published_at, deleted_at, deleted_by, purge_after | Pengumuman, rich content dan definisi voting |
-| `public.announcement_votes` | announcement_id + poll_id + user_id | option_index, updated_at | Satu suara per anggota/poll; update pilihan memakai upsert |
-| `public.notifications` | id | recipient_id, title, body, type, is_mentioned, target_path, read_at, created_at | Inbox notifikasi per pengguna |
-| `public.assignment_audit` | id | actor_id, target_id, previous_role, previous_division, new_role, new_division, details, created_at | Jejak perubahan penugasan/akses |
+| Tabel                            | Primary key                         | Kolom penting                                                                                                                                                                                           | Fungsi dan catatan                                                                                 |
+| -------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `auth.users`                     | id                                  | Identitas login yang dikelola Supabase                                                                                                                                                                  | Akun auth; bukan tabel profil aplikasi                                                             |
+| `auth.identities`                | Dikelola Supabase                   | user_id, provider                                                                                                                                                                                       | Identitas provider Discord; provider lama dapat tetap ada                                          |
+| `auth.sessions`                  | id                                  | user_id, created_at                                                                                                                                                                                     | Pemeriksaan sesi, termasuk batas usia sesi aplikasi                                                |
+| `public.profiles`                | id, FK auth.users                   | display_name, badge_number, role, access_role, division, job_title, teams, avatar_path, provider_avatar_url, providers, notifications_enabled, tutorial_completed_at, is_active, created_at             | Profil, organisasi dan akses; posisi multi-nilai disimpan sebagai teks dipisahkan koma             |
+| `public.medical_reports`         | id                                  | created_by, created_by_name, case_title, title, category, payment_status, draft, report_text, created_at, updated_at, deleted_at, deleted_by, purge_after                                               | Surgery Report; detail form/attachment/consent links berada di draft JSONB                         |
+| `public.fire_reports`            | id                                  | title, status, draft, report_text, created_by, created_by_name, created_at, updated_at, deleted_at, deleted_by, purge_after                                                                             | Big Fire; commander, personil dan attachment berada di draft                                       |
+| `public.plastic_reports`         | id                                  | title, draft, report_text, created_by, created_by_name, created_at, updated_at, deleted_at, deleted_by, purge_after                                                                                     | Plastic Surgery; payment dan attachment berada di draft JSONB, bukan kolom payment_status terpisah |
+| `public.patient_consents`        | id                                  | created_by, created_by_name, data, share_token, created_at, updated_at, deleted_at, deleted_by, purge_after                                                                                             | Dokumen consent; share_token unik                                                                  |
+| `public.consultations`           | id                                  | name, dob, contact, job, complaint, notes, doctor_name, appointment_date, status, division, mentions, cancellation_reason, created_by, created_by_name, created_at, deleted_at, deleted_by, purge_after | Janji temu; status dan keterangan pembatalan                                                       |
+| `public.consultation_recipients` | consultation_id + recipient_id      | Kedua kolom FK                                                                                                                                                                                          | Snapshot penerima mention; cascade saat parent dihapus                                             |
+| `public.announcements`           | id                                  | title, subtitle, body_text, body_json, attachments, status, is_pinned, created_by, created_by_name, created_at, published_at, deleted_at, deleted_by, purge_after                                       | Pengumuman, rich content dan definisi voting                                                       |
+| `public.announcement_votes`      | announcement_id + poll_id + user_id | option_index, updated_at                                                                                                                                                                                | Satu suara per anggota/poll; update pilihan memakai upsert                                         |
+| `public.notifications`           | id                                  | recipient_id, title, body, type, is_mentioned, target_path, read_at, created_at                                                                                                                         | Inbox notifikasi per pengguna                                                                      |
+| `public.assignment_audit`        | id                                  | actor_id, target_id, previous_role, previous_division, new_role, new_division, details, created_at                                                                                                      | Jejak perubahan penugasan/akses                                                                    |
 
 Kolom teknis opsional dapat berubah melalui migration; daftar ini memuat field penting, bukan pengganti DDL. `dob`, `contact`, dan field consultation lain merupakan kolom hasil evolusi migration, bukan satu objek patient terpisah.
 
 ### D.2 Tabel pendukung, historis dan view
 
-| Objek | Jenis | Fungsi |
-| --- | --- | --- |
-| `report_suggestion_requests` | Tabel | Pencatatan permintaan untuk quota Case Assistant |
+| Objek                           | Jenis          | Fungsi                                                                  |
+| ------------------------------- | -------------- | ----------------------------------------------------------------------- |
+| `report_suggestion_requests`    | Tabel          | Pencatatan permintaan untuk quota Case Assistant                        |
 | `radiology_generation_requests` | Tabel historis | Fondasi pembatasan image generation sebelumnya; bukan alur gambar aktif |
-| `procedures` | Tabel historis | Fondasi analytics awal; dashboard sekarang menggunakan report tersimpan |
-| `storage_cleanup_queue` | Tabel antrean | Path file yang perlu dibersihkan oleh proses operasional |
-| `announcement_storage_cleanup` | Tabel antrean | Cleanup file announcement |
-| `fire_storage_cleanup` | Tabel antrean | Cleanup file Fire Report |
-| `plastic_storage_cleanup` | Tabel antrean | Cleanup file Plastic Report |
-| `member_directory` | View | Direktori anggota aktif dan field profil yang diperlukan UI |
-| `storage.buckets` | Tabel sistem | Konfigurasi bucket Storage |
-| `storage.objects` | Tabel sistem | Metadata objek/file dan kebijakan akses Storage |
+| `procedures`                    | Tabel historis | Fondasi analytics awal; dashboard sekarang menggunakan report tersimpan |
+| `storage_cleanup_queue`         | Tabel antrean  | Path file yang perlu dibersihkan oleh proses operasional                |
+| `announcement_storage_cleanup`  | Tabel antrean  | Cleanup file announcement                                               |
+| `fire_storage_cleanup`          | Tabel antrean  | Cleanup file Fire Report                                                |
+| `plastic_storage_cleanup`       | Tabel antrean  | Cleanup file Plastic Report                                             |
+| `member_directory`              | View           | Direktori anggota aktif dan field profil yang diperlukan UI             |
+| `storage.buckets`               | Tabel sistem   | Konfigurasi bucket Storage                                              |
+| `storage.objects`               | Tabel sistem   | Metadata objek/file dan kebijakan akses Storage                         |
 
 Tidak ada tabel `trash` tersendiri: Trash merupakan gabungan record yang mempunyai `deleted_at` melalui fungsi database. Tidak ada tabel patient master khusus saat ini: data pasien tersimpan pada masing-masing consent/report/consultation. Hal ini perlu dipertimbangkan jika nanti dibutuhkan rekam pasien lintas dokumen.
 
 ### D.3 Bentuk JSONB dan konsistensi
 
-| Penyimpanan | Isi utama | Validasi/konsistensi |
-| --- | --- | --- |
-| medical_reports.draft | fields, times, richFields, preview, attachment dan consentLinks | Validasi API; link consent bukan FK |
-| fire_reports.draft | Lokasi/waktu, kronologi, tindakan, korban, commander, jabatan, personil, attachment | Validasi format input dan permission FD |
-| plastic_reports.draft | Data pasien, vital signs, kondisi, alasan, note, author, paymentStatus, attachment | Validasi report dan permission Plastic |
-| patient_consents.data | patientName, dob, gender, kontak, emergency, medic/patient/witness signatures, nomor dokumen | Mandatory form, signature mengikuti nama |
-| consultations.mentions | users, divisions, positions; legacy roles pada schema lama | SQL fan-out dan pembatasan approval |
-| announcements.body_json | Document Tiptap berisi text/table/poll | Allowlist node; poll ID unik dalam dokumen |
-| announcements.attachments | Array metadata link/file/image | Validasi URL/path dan signed URLs |
-| assignment_audit.details | Detail sebelum/sesudah dan jenis action | Dibuat melalui fungsi assignment/member management |
+| Penyimpanan               | Isi utama                                                                                    | Validasi/konsistensi                               |
+| ------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| medical_reports.draft     | fields, times, richFields, preview, attachment dan consentLinks                              | Validasi API; link consent bukan FK                |
+| fire_reports.draft        | Lokasi/waktu, kronologi, tindakan, korban, commander, jabatan, personil, attachment          | Validasi format input dan permission FD            |
+| plastic_reports.draft     | Data pasien, vital signs, kondisi, alasan, note, author, paymentStatus, attachment           | Validasi report dan permission Plastic             |
+| patient_consents.data     | patientName, dob, gender, kontak, emergency, medic/patient/witness signatures, nomor dokumen | Mandatory form, signature mengikuti nama           |
+| consultations.mentions    | users, divisions, positions; legacy roles pada schema lama                                   | SQL fan-out dan pembatasan approval                |
+| announcements.body_json   | Document Tiptap berisi text/table/poll                                                       | Allowlist node; poll ID unik dalam dokumen         |
+| announcements.attachments | Array metadata link/file/image                                                               | Validasi URL/path dan signed URLs                  |
+| assignment_audit.details  | Detail sebelum/sesudah dan jenis action                                                      | Dibuat melalui fungsi assignment/member management |
 
 ### D.4 Constraint penting
 
@@ -816,40 +816,40 @@ Diagram consultation menunjukkan transisi status bisnis; soft-delete merupakan d
 
 ## K. Ringkasan Endpoint dan Tanggung Jawab
 
-| Area | Route utama | Tanggung jawab |
-| --- | --- | --- |
-| Member | /api/members | Validasi actor/target, edit/remove, access-only, RPC dan audit |
-| Announcement | /api/announcements | List, create/edit, pin, soft-delete |
-| Voting | /api/announcements/votes | Hasil agregat, pilihan sendiri, cast vote |
-| Announcement attachment | /api/announcements/attachments | Upload metadata/file sesuai izin |
-| Case Assistant | /api/case-assistant | Quota, Gemini server-side, validasi output |
-| Surgery | /api/reports/medical | CRUD report MS sesuai izin |
-| Plastic | /api/reports/plastic | Report Plastic dan attachment terkait |
-| Consent share | /share/consent/[token] | Read-only dokumen tersimpan berdasarkan token |
+| Area                    | Route utama                    | Tanggung jawab                                                 |
+| ----------------------- | ------------------------------ | -------------------------------------------------------------- |
+| Member                  | /api/members                   | Validasi actor/target, edit/remove, access-only, RPC dan audit |
+| Announcement            | /api/announcements             | List, create/edit, pin, soft-delete                            |
+| Voting                  | /api/announcements/votes       | Hasil agregat, pilihan sendiri, cast vote                      |
+| Announcement attachment | /api/announcements/attachments | Upload metadata/file sesuai izin                               |
+| Case Assistant          | /api/case-assistant            | Quota, Gemini server-side, validasi output                     |
+| Surgery                 | /api/reports/medical           | CRUD report MS sesuai izin                                     |
+| Plastic                 | /api/reports/plastic           | Report Plastic dan attachment terkait                          |
+| Consent share           | /share/consent/[token]         | Read-only dokumen tersimpan berdasarkan token                  |
 
 Tabel endpoint merupakan ringkasan, bukan seluruh daftar route. Lihat folder `app/api/` untuk kontrak dan method aktual.
 
 ## L. Skenario Uji Penerimaan
 
-| ID | Skenario | Hasil yang diharapkan |
-| --- | --- | --- |
-| UAT-01 | Login Discord dengan akun yang berhak | Masuk portal; sesi/akses diperiksa |
-| UAT-02 | Member baru masuk pertama kali | Member/Trainee, onboarding opsional, tutorial |
-| UAT-03 | Trainee membuka report | Detail/export sesuai kebijakan; tidak dapat mengubah report |
-| UAT-04 | MS membuat Surgery Report | Step lengkap, preview, simpan, list terbarui |
-| UAT-05 | Nama pasien report cocok consent | Link preview consent otomatis tampil |
-| UAT-06 | Member yang tidak disebut mencoba approval | Ditolak kecuali hak khusus mengizinkan |
-| UAT-07 | Consultation Done dicoba revert | Tidak tersedia/ditolak |
-| UAT-08 | Canceled tanpa alasan | Validasi menolak |
-| UAT-09 | Announcement dipin | Tampil sebelum announcement tidak dipin |
-| UAT-10 | Anggota mengganti pilihan voting | Total suara pengguna tetap satu |
-| UAT-11 | Vote setelah deadline | Server menolak; hasil tetap dapat dibaca |
-| UAT-12 | Mengubah poll yang sudah mendapat suara | Ditolak database |
-| UAT-13 | Soft-delete lalu restore | Record hilang dari list aktif lalu kembali |
-| UAT-14 | Member mencoba trash milik orang lain | Ditolak sesuai kebijakan |
-| UAT-15 | Hanya toggle Admin Access diubah | Assignment tersimpan dipertahankan; akses berubah jika actor berhak |
-| UAT-16 | User mengubah divisi/jabatan/team | Kombinasi valid tersimpan, kombinasi salah ditolak dengan alasan |
-| UAT-17 | Koneksi terputus saat mengisi draft | Interaksi dibatasi; draft yang didukung tetap tersedia |
-| UAT-18 | Generate di Vercel tanpa Gemini key | Pesan konfigurasi; tidak mengirim key ke browser |
+| ID     | Skenario                                   | Hasil yang diharapkan                                               |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------- |
+| UAT-01 | Login Discord dengan akun yang berhak      | Masuk portal; sesi/akses diperiksa                                  |
+| UAT-02 | Member baru masuk pertama kali             | Member/Trainee, onboarding opsional, tutorial                       |
+| UAT-03 | Trainee membuka report                     | Detail/export sesuai kebijakan; tidak dapat mengubah report         |
+| UAT-04 | MS membuat Surgery Report                  | Step lengkap, preview, simpan, list terbarui                        |
+| UAT-05 | Nama pasien report cocok consent           | Link preview consent otomatis tampil                                |
+| UAT-06 | Member yang tidak disebut mencoba approval | Ditolak kecuali hak khusus mengizinkan                              |
+| UAT-07 | Consultation Done dicoba revert            | Tidak tersedia/ditolak                                              |
+| UAT-08 | Canceled tanpa alasan                      | Validasi menolak                                                    |
+| UAT-09 | Announcement dipin                         | Tampil sebelum announcement tidak dipin                             |
+| UAT-10 | Anggota mengganti pilihan voting           | Total suara pengguna tetap satu                                     |
+| UAT-11 | Vote setelah deadline                      | Server menolak; hasil tetap dapat dibaca                            |
+| UAT-12 | Mengubah poll yang sudah mendapat suara    | Ditolak database                                                    |
+| UAT-13 | Soft-delete lalu restore                   | Record hilang dari list aktif lalu kembali                          |
+| UAT-14 | Member mencoba trash milik orang lain      | Ditolak sesuai kebijakan                                            |
+| UAT-15 | Hanya toggle Admin Access diubah           | Assignment tersimpan dipertahankan; akses berubah jika actor berhak |
+| UAT-16 | User mengubah divisi/jabatan/team          | Kombinasi valid tersimpan, kombinasi salah ditolak dengan alasan    |
+| UAT-17 | Koneksi terputus saat mengisi draft        | Interaksi dibatasi; draft yang didukung tetap tersedia              |
+| UAT-18 | Generate di Vercel tanpa Gemini key        | Pesan konfigurasi; tidak mengirim key ke browser                    |
 
 Skenario ini adalah checklist penerimaan, **bukan klaim semuanya sudah dieksekusi**. Status verifikasi terakhir tetap mengacu bagian 15–16 rekap.
