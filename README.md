@@ -55,10 +55,9 @@ Gunakan `.env.local` untuk development dan **Vercel → Project Settings → Env
 | `GEMINI_TEXT_MODEL` | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
 | `SUPABASE_SERVICE_ROLE_KEY` | `<service_role key Supabase development>` | `<service_role key Supabase production>` |
 | `CRON_SECRET` | Opsional; kosong jika cron tidak diuji | `<secret acak khusus cron>` |
-| `DISCORD_MEMBERSHIP_REQUIRED` | `false` untuk demo atau tes tanpa verifikasi server | `false` secara default; `true` untuk mewajibkan verifikasi server |
 | `DISCORD_GUILD_ID` | `1329133647852343356` | `1329133647852343356` |
-| `DISCORD_VISITOR_ROLE_ID` | `1338835105841676322` | `1338835105841676322` |
-| `DISCORD_VERIFICATION_SECRET` | `<secret acak minimal 32 karakter>` jika verifikasi diaktifkan | `<secret acak minimal 32 karakter>` jika verifikasi diaktifkan |
+| `DISCORD_PATIENT_ROLE_ID` | `1338835105841676322` | `1338835105841676322` |
+| `DISCORD_VERIFICATION_SECRET` | `<secret acak minimal 32 karakter>` wajib untuk login Discord | `<secret acak minimal 32 karakter>` wajib untuk login Discord |
 | `VAPID_PUBLIC_KEY` | `<public key dari pasangan VAPID development>` | `<public key dari pasangan VAPID production>` |
 | `VAPID_PRIVATE_KEY` | `<private key pasangannya>` | `<private key pasangannya>` |
 | `VAPID_SUBJECT` | `https://dashboard-sahd.vercel.app` | `https://dashboard-sahd.vercel.app` |
@@ -182,3 +181,28 @@ After migration 035, run `supabase/migrations/036_consultation_chat.sql`, then `
 Validation: isolated PostgreSQL checks cover directory filtering, recipient isolation, secret access, both chat directions, denied unrelated access, and expiration. Live specialty-group verification requires migration 037 to be applied.
 
 Migration 037 preserves existing conversations and their recipient lists; new submissions use specialty-group routing. The guest secret still grants access to exactly one conversation.
+
+
+### Staff login verification (migration 038)
+
+Run `038_verified_discord_membership.sql` with the matching application release. Existing sessions must log in again. Configure `DISCORD_GUILD_ID`, `DISCORD_PATIENT_ROLE_ID=1338835105841676322`, and a server-only `DISCORD_VERIFICATION_SECRET` of at least 32 characters. The old Visitor variable and optional verification switch are no longer used.
+
+Every real login must pass Discord server membership verification. Patient is denied even when the same account has other roles. Incomplete membership screening, an unavailable Discord API, or missing configuration denies login. Other server members are permitted; this is a Patient blocklist, not a staff-role allowlist. Local demo remains separate.
+
+The OAuth callback registers a verified database session using the server-only service key. New portal profiles are created only after verification; an OAuth attempt can still leave a Supabase Auth record, which does not grant portal membership. Direct database access also requires a verified session. Removed members are not reactivated. Existing profiles are preserved, and role changes are checked at the next login (sessions last at most seven days).
+
+Website OAuth remains in the same browser. Forcing authorization into the installed Discord app is not supported reliably for this flow; Discord Social SDK app-to-app linking requires a native application. No unsupported `discord://` redirects are used.
+
+
+Discord assignments synchronized on successful login by migration 038:
+
+| Discord role | ID | Website assignment |
+| --- | --- | --- |
+| Medical Service | `1382231790978076776` | Medical Service division |
+| Fire Department | `1338831133747707974` | Fire Department division |
+| Director | `1374658172450766908` | Director position |
+| Doctor - General Practitioner | `1382224822699819048` | General Practitioner position |
+| Doctor - Resident | `1382224741682778163` | Doctor Resident position |
+| Doctor - Attending | `1338833106983194636` | Doctor Attending position |
+
+Mapped positions are authoritative: losing a mapped Discord role removes its corresponding website position at next login. Unmapped positions/specialties are preserved only when valid for the resulting division. No mapped division leaves the member unassigned (Trainee). Having both mapped division roles rejects login with an actionable error. Teams, display names, badge numbers, and Admin/Superadmin access are unchanged. Changes are recorded in assignment audit and `profiles.discord_synced_at`. Offline members are not synchronized until they sign in; bulk or continuous sync requires a server bot and appropriate permissions.
