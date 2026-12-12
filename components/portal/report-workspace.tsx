@@ -1,4 +1,5 @@
 'use client';
+import ReportPreview from './report-preview';
 import {LocalizedView} from '@/components/portal/localized-view';
 
 import {PageTitle} from './preferences';
@@ -25,7 +26,7 @@ export default function ReportWorkspace({title,division}:{title:string;division:
   <div className="announcement"><FileText size={20}/><p className="text-sm">{title} belum memiliki format bawaan. Gunakan template untuk menyiapkan draft teks.</p></div>
   {permissions(profile).medicalWrite&&preview&&<section className="panel report-case">
    <h2>Draft dari Template</h2>
-   {preview&&<><textarea aria-label="Preview template" value={preview} maxLength={100000} rows={12} onChange={e=>setPreview(e.target.value)}/><Button onClick={download}>Download TXT</Button></>}
+   {preview&&<><ReportPreview><textarea aria-label="Preview template" value={preview} maxLength={100000} rows={12} onChange={e=>setPreview(e.target.value)}/></ReportPreview><Button onClick={download}>Download TXT</Button></>}
   </section>}
   <ReportList templateAction={permissions(profile).medicalWrite&&<ReportTemplateUpload hasFormat={!!preview.trim()} onApply={template=>setPreview(renderReportTemplate(template,{Title:title}))} hint="Placeholder: {{Title}}. Draft dapat diunduh sebagai teks."/>} reports={[]} userId={profile.id} busy={false} showCategoryFilter={false} onOpen={()=>{}} onDownload={()=>{}} onDelete={async()=>{}}/>
  </div>}</LocalizedView>;

@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const load=async path=>import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText).toString('base64'));
+const {validateCivilianConsultation,consultationSpecialties}=await load('../lib/civilian-consultation.ts');
+const {validAssignment}=await load('../lib/member-options.ts');
+const now=new Date('2026-12-12T00:00:00Z');
+const input={name:'Civilian Example',specialty:'Psychiatry',date:'2026-12-12',time:'08:00',discordId:'123456789012345678',complaint:'Konsultasi karakter RP'};
+test('civilian appointment requires all six public fields and a recognized specialty',()=>{
+ assert.equal(validateCivilianConsultation(input,now),null);
+ for(const field of Object.keys(input)){assert.ok(validateCivilianConsultation({...input,[field]:''},now),field);assert.ok(validateCivilianConsultation({...input,[field]:null},now),field)}
+ assert.ok(validateCivilianConsultation({...input,specialty:'Admin'},now));
+ assert.ok(validateCivilianConsultation({...input,discordId:'some.username'},now));
+ assert.ok(validateCivilianConsultation({...input,complaint:'x'.repeat(5001)},now));
+});
+test('WIB appointment validation rejects past, invalid, and excessive future dates',()=>{
+ for(const patch of [{time:'06:59'},{time:'07:00'},{time:'24:00'},{date:'2027-02-30'},{date:'2028-01-01'}])assert.ok(validateCivilianConsultation({...input,...patch},now));
+ assert.equal(validateCivilianConsultation({...input,time:'07:01'},now),null);
+});
+test('every public specialty can be assigned to Medical Service and never Fire Department',()=>{
+ for(const s of consultationSpecialties){assert.equal(validAssignment('SAHD','Medical Service',`Doctor Attending, ${s}`,[]),true);assert.equal(validAssignment('SAHD','Fire Department',s,[]),false)}
+});

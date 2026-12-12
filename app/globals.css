@@ -256,3 +256,27 @@ html[data-sahd-theme="dark"] .feedback-toast[data-kind="error"] {border-color:#a
 html[data-sahd-theme="dark"] .feedback-toast button:hover {background:#324252}
 @keyframes feedback-in {from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.feedback-toast{animation:none}}
+
+.mobile-nav-actions { display: none; }
+@media(max-width:760px) {
+ header .site-header-actions { display: none; }
+ header .menu-toggle { margin-left: auto; }
+ header nav .mobile-nav-actions { display: flex; gap: 24px; flex-wrap: wrap; }
+ header nav .mobile-nav-actions a { display: inline-flex; align-items: center; gap: 8px; }
+ header nav.open { max-height: calc(100dvh - 110px); overflow-y: auto; }
+}
+.public-consultation { max-width: 900px; margin: 0 auto; padding: 60px 24px; }
+.public-consultation h1 { font-size: clamp(28px,5vw,44px); margin: 16px 0; }
+.public-consultation > p { line-height: 1.8; margin-bottom: 24px; }
+.public-consultation form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; padding: 28px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; }
+.public-consultation label { display: grid; gap: 10px; font-size: 14px; }
+.public-consultation input,.public-consultation select,.public-consultation textarea { width: 100%; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; color: #203349; font: inherit; }
+.public-consultation .consultation-wide { grid-column: 1/-1; }
+.public-consultation button { padding: 14px 24px; border-radius: 10px; background: var(--blue); color: white; justify-self: start; }
+.public-consultation button:disabled { opacity: .5; cursor: not-allowed; }
+.public-consultation .consultation-feedback { grid-column: 1/-1; line-height: 1.6; }
+.public-consultation .consultation-trap { display: none; }
+@media(max-width:600px) { .public-consultation form { grid-template-columns: 1fr; padding: 20px; } }
+
+.civilian-dashboard{max-width:960px}.consultation-secret{padding:24px;border:1px solid #73a7a5;border-radius:16px;background:var(--card, #f0f8f7);margin:24px 0}.consultation-secret input{width:100%;margin-top:12px}.consultation-chat{margin:28px 0;padding:20px;border:1px solid var(--border,#ccd8df);border-radius:16px}.consultation-chat form{display:grid;gap:12px}.consultation-chat textarea{display:block;width:100%;padding:12px;border:1px solid var(--border,#ccd8df);border-radius:12px;background:var(--background,white);color:inherit}.consultation-chat button,.civilian-dashboard button{padding:10px 18px;border-radius:10px;background:#07878b;color:white}.consultation-chat button:disabled{opacity:.5}.consultation-messages{max-height:480px;overflow:auto;margin:20px 0;display:grid;gap:12px}.consultation-messages article{padding:12px 16px;border:1px solid var(--border,#ccd8df);border-radius:12px;margin-right:10%;overflow-wrap:anywhere}.consultation-messages article[data-own=true]{margin-left:10%;margin-right:0;border-color:#07878b}.consultation-messages p,.consultation-complaint{white-space:pre-wrap;overflow-wrap:anywhere}.consultation-messages small{opacity:.7}
+.civilian-links{display:flex;gap:12px;margin-bottom:24px}.consultation-secret summary{position:static;margin-top:12px}.consultation-secret summary::before,.consultation-secret summary::after{display:none}

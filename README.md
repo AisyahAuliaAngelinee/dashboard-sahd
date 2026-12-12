@@ -149,3 +149,36 @@ Lokasi peta merupakan referensi area jalan; pintu masuk spesifik server tidak di
 Kode sumber dilisensikan dengan [MIT License](LICENSE), copyright © 2026 Anton Epson, MD. Lisensi kode tidak memberikan hak tambahan atas merek, logo, screenshot permainan, foto pihak ketiga, atau aset lain yang dimiliki pihak lain. Hak aset tersebut tetap mengikuti pemilik dan lisensi masing-masing.
 
 Announcement dan Trash tersedia di `/announcements` dan `/trash`. Untuk mengaktifkan database, realtime announcement, retensi 30 hari, dan cleanup lampiran, ikuti [panduan konfigurasi](docs/sprint-6.md) serta migration 011–013. Migration belum otomatis dijalankan oleh aplikasi.
+
+## Preview report di mobile
+
+Preview Surgery, Big Fire, Plastic Surgery, dan draft template mempertahankan lebar dokumen desktop (960 px). Patient Consent menggunakan lebar 794 px, termasuk halaman consent yang dibagikan. Pada layar kecil, geser area dokumen secara horizontal. Tombol **Fullscreen preview** membuka dialog memenuhi viewport, dengan scroll serta tombol tutup. Fullscreen memakai dialog sehingga tetap dapat digunakan pada browser mobile tanpa dukungan Fullscreen API. Perubahan teks di preview Surgery tetap tersinkron dengan draft.
+
+Login tetap menggunakan Discord OAuth melalui browser. Login langsung memakai sesi aplikasi Discord belum tersedia pada portal web ini. Dukungan native membutuhkan aplikasi Android/iOS, Discord Social SDK, dan callback aplikasi sesuai [panduan Discord](https://github.com/discord/discord-api-docs/blob/main/developers/discord-social-sdk/development-guides/account-linking-on-mobile.mdx). Tidak ada perubahan provider atau redirect produksi untuk fitur preview.
+
+## Konsultasi civilian tanpa login
+
+- Buka `/consultation` dari navbar website publik. Form berisi nama IC, jenis spesialis, tanggal dan jam WIB, ID Discord numerik, serta keluhan.
+- Jalankan `supabase/migrations/035_civilian_consultations.sql` setelah migration 034 di project yang sesuai. API publik menggunakan `SUPABASE_SERVICE_ROLE_KEY` hanya di server, tidak pernah di browser.
+- Di **Admin Panel → Member Assignment**, tambahkan posisi spesialis pada dokter di Medical Service. Pilih Anesthesiology, Psychiatry, Neurosurgery, Traumatology, atau Forensic Medicine. Jabatan dokter yang sudah ada dapat tetap dipilih bersama spesialisnya. Jenis spesialis tanpa dokter aktif tidak menerima permintaan.
+- Pengiriman membuat permintaan dan notifikasi portal untuk dokter aktif dengan spesialis yang cocok dalam satu transaksi. Tidak mengirim Discord DM atau device push. Dokter membaca detail dari notifikasi dan menghubungi civilian untuk konfirmasi jadwal. Formulir staf, edit, dan perubahan status melalui endpoint lama sudah dinonaktifkan. Riwayat lama tidak dihapus.
+- Tabel baru `civilian_consultations` menyimpan permintaan; `civilian_consultation_recipients` membatasi akses penerima; `civilian_consultation_limits` membatasi pengiriman hingga tiga kali per jam per alamat koneksi dan ID Discord. Pengunjung anonim tidak mendapat akses baca tabel. Admin tetap dapat membaca permintaan. Validasi jadwal memakai WIB dan hanya menerima jadwal mendatang hingga 366 hari.
+- Daftar portal dan latest appointments memakai sumber konsultasi civilian. Daftar penerima disimpan saat permintaan dikirim. Penugasan spesialis baru berlaku untuk permintaan berikutnya.
+- Pada mobile, **Portal** dan **Visit Us** tersedia di burger menu. Fullscreen report memakai posisi viewport tanpa transform bawaan dialog agar dokumen tetap terpusat pada desktop.
+
+Sebelum rilis, uji satu permintaan dummy di development setelah menetapkan dokter spesialis. Pastikan notifikasi diterima oleh akun tujuan dan detail tidak dapat dibuka oleh akun nonpenerima. Jangan menerapkan migration ke production sebelum deployment aplikasi siap menggunakan alur baru.
+
+### Private civilian dashboard and specialist chat (migrations 036–037)
+
+After migration 035, run `supabase/migrations/036_consultation_chat.sql`, then `supabase/migrations/037_consultation_specialty_routing.sql` in Supabase SQL Editor before using the updated public form. If 036 is already installed, run only 037.
+
+- Assign **General Practitioner** or a specialty through the member position/specialty selector. Only active Medical Service members with these assignments appear in the public directory; existing members are not automatically assigned a specialty.
+- The civilian selects a specialty only. All active Medical Service doctors assigned that specialty at submission receive the consultation and new-message notifications. Other specialties and inactive accounts do not receive them. Portal notifications are restricted to their recipient.
+- Submission opens `/consultation/dashboard` without login. A random secret link grants access to that consultation only for 30 days; save it before leaving. Anyone with the link can use the conversation. It does not grant staff portal access.
+- The secret is exchanged from the URL fragment, removed from the address bar, and stored in a scoped HttpOnly cookie. The database stores its SHA-256 hash, inaccessible to portal users.
+- The civilian and recipient doctors can send messages (2,000 characters, 20/minute per side). Chat refreshes every five seconds. Civilian messages notify the recipient specialist team; doctor replies appear in the civilian dashboard. No Discord DM is sent.
+- Previous consultations created under 035 remain readable by their recipients but have no guest chat capability. New submissions use the private-chat flow.
+
+Validation: isolated PostgreSQL checks cover directory filtering, recipient isolation, secret access, both chat directions, denied unrelated access, and expiration. Live specialty-group verification requires migration 037 to be applied.
+
+Migration 037 preserves existing conversations and their recipient lists; new submissions use specialty-group routing. The guest secret still grants access to exactly one conversation.

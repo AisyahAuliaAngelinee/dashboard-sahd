@@ -7514,3 +7514,24 @@ html[data-sahd-theme="dark"]
 	color: #fff;
 	border-color: #087f83;
 }
+
+/* A report is a desktop-width document, even inside a narrow mobile viewport. */
+.report-preview-frame { min-width: 0; max-width: 100%; }
+.report-preview-controls { display: flex; justify-content: flex-end; margin: 12px 0; }
+.report-preview-scroll { width: 100%; min-width: 0; overflow: auto; overscroll-behavior-x: contain; }
+.report-preview-document { flex: none; max-width: none; margin-inline: auto; }
+.report-preview-document > .fire-document { margin: 0; padding: 24px; }
+.report-preview-document > textarea { width: 100%; }
+.portal.report-fullscreen-preview[data-slot="dialog-content"] {
+ inset: 0; transform: none; translate: none; animation: none; width: 100%; max-width: none; height: 100dvh; max-height: none;
+ border-radius: 0; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+ background: var(--background); color: var(--foreground);
+}
+.report-fullscreen-heading { flex: none; padding-right: 40px; }
+.report-fullscreen-heading p { margin-top: 8px; }
+.report-fullscreen-preview .report-preview-scroll { flex: 1; min-height: 0; }
+.report-preview-layout > .panel, .fire-report-preview { min-width: 0; }
+@media print {
+ .report-preview-controls { display: none; }
+ .report-preview-scroll { overflow: visible; }
+}

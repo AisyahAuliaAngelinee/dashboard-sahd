@@ -37,7 +37,7 @@ export function SiteHeader() {
 						EXECUTIVE<small>RP MEDICAL CENTER</small>
 					</span>
 				</a>
-				<nav className={menu ? "open" : ""}>
+				<nav id="public-navigation" className={menu ? "open" : ""}>
 					{[
 						["Home", "home"],
 						["Facilities", "facility"],
@@ -49,6 +49,8 @@ export function SiteHeader() {
 							{label}
 						</a>
 					))}
+					<Link href="/consultation" onClick={() => setMenu(false)}>Consultation</Link>
+					<div className="mobile-nav-actions"><Link href="/login" onClick={() => setMenu(false)}>Portal <ArrowUpRight size={16}/></Link><a href="/#locations" onClick={() => setMenu(false)}>Visit Us <ArrowUpRight size={16}/></a></div>
 					<details
 						className="division-menu"
 						ref={divisionMenu}
@@ -103,7 +105,8 @@ export function SiteHeader() {
 					className="menu-toggle"
 					onClick={() => setMenu(!menu)}
 					aria-label="Toggle navigation"
-					aria-expanded={menu}>
+					aria-expanded={menu}
+                    aria-controls="public-navigation">
 					{menu ? <X /> : <Menu />}
 				</button>
 			</header>
