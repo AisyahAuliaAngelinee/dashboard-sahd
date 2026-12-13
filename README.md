@@ -234,7 +234,7 @@ Apply `supabase/migrations/040_consultation_completion.sql` after 039 in develop
 
 - Doctor portal uses a two-panel inbox: search/status/sort and consultation list on the left, patient details/request/chat on the right. Mobile shows one panel at a time with a back link.
 - Only an active assigned recipient can **Mark as Complete**, through an authenticated database function. A repeat completion preserves the original timestamp. Send and completion both lock the consultation row to prevent messages being accepted after completion.
-- Appointment time no longer closes chat. Existing uncompleted links regain access under this rule. When marked complete, both sides become read-only immediately; their history remains available for exactly 72 hours from completion.
+- Under migration 040, appointment time no longer closes chat. Migration 041 adds the automatic completion deadline described below. Existing uncompleted links regain access under the 040 rule. When marked complete, both sides become read-only immediately; their history remains available for exactly 72 hours from completion.
 - RLS and the guest read function deny expired history even before cleanup runs. The minute-by-minute job deletes chat messages and invalidates the guest token, retaining the consultation record and completion audit fields (`completed_at`, `completed_by`, `history_delete_at`, `history_deleted_at`). No automatic reopen is provided.
 - Inspect the job in Supabase Cron; physical deletion occurs on the next scheduled run after the 72-hour cutoff. Access is already denied at the cutoff. The job processes up to 500 expired consultations per run and safely retries.
 - Validation covers assigned/unassigned completion, both senders blocked after completion, idempotence, open chat after appointment, read-only history during retention, exact RLS cutoff, message/token cleanup, retained consultation records, and desktop/mobile UI.
@@ -242,3 +242,13 @@ Apply `supabase/migrations/040_consultation_completion.sql` after 039 in develop
 ### Temporary Case Assistant suspension
 
 Case Assistant is currently disabled by `CASE_ASSISTANT_ENABLED` in `lib/feature-flags.ts`. The portal navigation/search and tutorial do not offer it; its page displays a localized unavailable message. The API rejects both generation and translation with `503 FEATURE_DISABLED` before accessing accounts, quotas, or Gemini. Existing report drafts and saved reports are preserved. Re-enable the shared flag only when the feature is ready for release.
+
+### Automatic consultation completion (migration 041)
+
+Apply `supabase/migrations/041_consultation_auto_complete.sql` after 040 in development and production using Supabase SQL Editor as `postgres`. No application redeployment or new environment variable is required for this database-only change.
+
+- An open consultation automatically completes **24 hours after its scheduled date and time in Asia/Jakarta (WIB)**. The existing minute-by-minute cleanup job completes overdue consultations before purging expired histories, up to 500 per run.
+- Both doctor and civilian sends are rejected at the 24-hour cutoff, even before the scheduled job runs. Guest reads also expose the effective completed status immediately. Portal status is persisted on the next scheduled pass and refreshed by the existing chat refresh.
+- Automatic completion records the cutoff itself, with `completed_by = null`. History remains readable until exactly 72 hours after that cutoff, then messages and the guest token are removed by the cleanup job. A delayed job never extends retention; older overdue consultations can therefore be completed and purged in the same pass.
+- Earlier manual completion keeps its original time and 72-hour retention. A late manual click uses the automatic cutoff instead of extending retention. Repeat completion and cleanup are idempotent. The consultation request record remains stored.
+- Isolated PostgreSQL validation covers the WIB deadline, the open grace period, both senders at/after cutoff, guest status and history expiry before cron, preservation of manual completion, late manual completion, role restrictions, RLS protection, and scheduled cleanup.
