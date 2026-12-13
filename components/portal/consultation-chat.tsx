@@ -1,5 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  createClient,
+  type RealtimeChannel,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { useOptionalPreferences } from "./preferences";
 type Message = {
   id: string;
@@ -8,17 +13,25 @@ type Message = {
   senderName?: string;
   createdAt: string;
 };
+const backgroundHeaders = { "X-Sahd-Background": "1" };
 export default function ConsultationChat({
   id,
   guest = false,
   language: providedLanguage,
+  readOnly = false,
+  onRoomUpdate,
 }: {
   id?: string;
   guest?: boolean;
   language?: "id" | "en";
+  readOnly?: boolean;
+  onRoomUpdate?: (room: {
+    completedAt: string | null;
+    historyDeleteAt: string | null;
+  }) => void;
 }) {
-  const preferences = useOptionalPreferences();
-  const language = providedLanguage || preferences?.language || "en";
+  const preferences = useOptionalPreferences(),
+    language = providedLanguage || preferences?.language || "en";
   const t = (en: string, id: string) => (language === "id" ? id : en);
   const endpoint = guest
     ? "/api/public/consultation-chat"
@@ -26,68 +39,190 @@ export default function ConsultationChat({
   const [messages, setMessages] = useState<Message[]>([]),
     [body, setBody] = useState(""),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [loading, setLoading] = useState(true),
+    [connected, setConnected] = useState(false),
+    [hasNew, setHasNew] = useState(false);
+  const list = useRef<HTMLDivElement>(null),
+    follow = useRef(true),
+    forceScroll = useRef(false),
+    refreshRef = useRef<() => Promise<void>>(async () => {});
+  const [closed, setClosed] = useState(false),
+    [historyDeleteAt, setHistoryDeleteAt] = useState<string | null>(null),
+    [historyPurged, setHistoryPurged] = useState(false);
+  const roomCallback = useRef(onRoomUpdate);
+  roomCallback.current = onRoomUpdate;
+  const cannotSend = readOnly || closed;
+  const lastId = messages.at(-1)?.id;
+  function scrollToLatest() {
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    follow.current = true;
+    setHasNew(false);
+  }
+  useLayoutEffect(() => {
+    if (follow.current || forceScroll.current) {
+      scrollToLatest();
+      forceScroll.current = false;
+    } else setHasNew(true);
+  }, [lastId]);
   useEffect(() => {
-    let active = true;
+    let active = true,
+      running = false,
+      queued = false,
+      lastRead = "",
+      topic = "",
+      channel: RealtimeChannel | undefined,
+      client: SupabaseClient | undefined,
+      debounce: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
+    function subscribe(nextTopic: string) {
+      if (nextTopic === topic || !/^consultation:[a-f0-9]{64}$/.test(nextTopic))
+        return;
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+        key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      if (!url || !key) return;
+      if (channel && client) void client.removeChannel(channel);
+      topic = nextTopic;
+      // Separate client: never overwrite or consume the doctor's auth session.
+      client ??= createClient(url, key, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      });
+      channel = client
+        .channel(topic)
+        .on("broadcast", { event: "messages-changed" }, () => {
+          clearTimeout(debounce);
+          debounce = setTimeout(() => void refresh(), 100);
+        })
+        .subscribe((status) => {
+          if (!active) return;
+          setConnected(status === "SUBSCRIBED");
+          if (status === "SUBSCRIBED") void refresh();
+        });
+    }
     async function refresh() {
+      if (!active) return;
+      if (running) {
+        queued = true;
+        return;
+      }
+      running = true;
       try {
         const r = await fetch(
           endpoint + (id ? `?id=${encodeURIComponent(id)}` : ""),
-          { cache: "no-store" },
+          {
+            cache: "no-store",
+            headers: backgroundHeaders,
+            signal: controller.signal,
+          },
         );
-        const b = await r.json();
-        if (!r.ok) throw Error("unavailable");
-        if (active) {
-          setMessages(b.messages);
-          setError("");
-          if (
-            guest &&
-            document.visibilityState === "visible" &&
-            b.messages.length
-          )
-            await fetch(endpoint, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "read",
-                id,
-                seenAt: b.messages.at(-1).createdAt,
-              }),
-            });
+        const data = await r.json();
+        if (!r.ok) {
+          if (active && [401, 403, 404, 409].includes(r.status)) {
+            setMessages([]);
+            if (channel && client) {
+              void client.removeChannel(channel);
+              channel = undefined;
+              topic = "";
+              setConnected(false);
+            }
+          }
+          throw Error("unavailable");
         }
-      } catch (e) {
-        if (active)
-          setError(e instanceof Error ? e.message : "Chat gagal dimuat.");
+        if (!active) return;
+        setClosed(data.status === "completed");
+        setHistoryDeleteAt(data.historyDeleteAt || null);
+        setHistoryPurged(!!data.historyPurged);
+        roomCallback.current?.({
+          completedAt: data.completedAt || null,
+          historyDeleteAt: data.historyDeleteAt || null,
+        });
+        setMessages((previous) =>
+          previous.length === data.messages.length &&
+          previous.every((m, i) => m.id === data.messages[i].id)
+            ? previous
+            : data.messages,
+        );
+        setError("");
+        if (data.realtimeTopic) subscribe(data.realtimeTopic);
+        const latest = data.messages.at(-1)?.createdAt;
+        if (
+          guest &&
+          document.visibilityState === "visible" &&
+          follow.current &&
+          latest &&
+          latest !== lastRead
+        ) {
+          const read = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              ...backgroundHeaders,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ action: "read", id, seenAt: latest }),
+            signal: controller.signal,
+          });
+          if (read.ok) lastRead = latest;
+        }
+      } catch {
+        if (active) setError("unavailable");
+      } finally {
+        running = false;
+        if (active) {
+          setLoading(false);
+          if (queued) {
+            queued = false;
+            void refresh();
+          }
+        }
       }
     }
+    refreshRef.current = refresh;
     void refresh();
-    const timer = setInterval(refresh, 5000);
+    // Recover missed events, interrupted sockets, expiry, and changes made outside the app.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 15000);
+    const visible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", visible);
+    window.addEventListener("online", visible);
     return () => {
       active = false;
+      controller.abort();
       clearInterval(timer);
+      clearTimeout(debounce);
+      document.removeEventListener("visibilitychange", visible);
+      window.removeEventListener("online", visible);
+      if (client) void client.removeAllChannels();
     };
-  }, [endpoint, guest, id]);
+  }, [endpoint, id, guest]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || !body.trim()) return;
+    if (busy || cannotSend || !body.trim()) return;
     setBusy(true);
+    const sent = body;
     try {
       const r = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, body }),
+        headers: { ...backgroundHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ id, body: sent }),
       });
-      const b = await r.json();
-      if (!r.ok) throw Error("unavailable");
-      setBody("");
-      const response = await fetch(
-        endpoint + (id ? `?id=${encodeURIComponent(id)}` : ""),
-        { cache: "no-store" },
-      );
-      if (response.ok) setMessages((await response.json()).messages);
+      if (!r.ok) throw Error();
+      setBody((current) => (current === sent ? "" : current));
+      forceScroll.current = true;
+      follow.current = true;
+      scrollToLatest();
       setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Pesan gagal dikirim.");
+      await refreshRef.current();
+    } catch {
+      setError("unavailable");
+      await refreshRef.current();
     } finally {
       setBusy(false);
     }
@@ -97,16 +232,34 @@ export default function ConsultationChat({
       <h2>{t("Consultation chat", "Chat konsultasi")}</h2>
       <p>
         {t(
-          "Private messages. Access ends at the scheduled appointment.",
-          "Pesan privat. Akses berakhir saat jadwal konsultasi.",
+          "Private consultation with your care team.",
+          "Konsultasi privat dengan tim dokter.",
         )}
       </p>
+      <small className="consultation-connection" role="status">
+        {connected
+          ? t("Live", "Terhubung langsung")
+          : t("Syncing in the background", "Sinkronisasi di latar belakang")}
+      </small>
       <div
+        ref={list}
         className="consultation-messages"
         role="log"
+        aria-live="polite"
         aria-label={t("Consultation messages", "Pesan konsultasi")}
+        onScroll={() => {
+          const el = list.current;
+          if (!el) return;
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          if (follow.current) setHasNew(false);
+        }}
       >
-        {!messages.length && <p>{t("No messages yet.", "Belum ada pesan.")}</p>}
+        {loading && !messages.length ? (
+          <p>{t("Loading messages…", "Memuat pesan…")}</p>
+        ) : (
+          !messages.length && <p>{t("No messages yet.", "Belum ada pesan.")}</p>
+        )}
         {messages.map((m) => (
           <article
             key={m.id}
@@ -116,7 +269,7 @@ export default function ConsultationChat({
               {m.senderName ||
                 (m.sender === "doctor"
                   ? t("Doctor", "Dokter")
-                  : t("Civilian", "Civilian"))}{" "}
+                  : "Civilian")}{" "}
               ·{" "}
               {new Date(m.createdAt).toLocaleString(
                 language === "id" ? "id-ID" : "en-GB",
@@ -128,29 +281,68 @@ export default function ConsultationChat({
           </article>
         ))}
       </div>
+      {hasNew && (
+        <button
+          type="button"
+          className="consultation-new-messages"
+          onClick={scrollToLatest}
+        >
+          {t("New messages ↓", "Pesan terbaru ↓")}
+        </button>
+      )}
       {error && (
         <p role="alert">
           {t(
-            "Chat is unavailable. Your session may have expired; reopen your private link or try again.",
-            "Chat tidak tersedia. Sesi mungkin berakhir; buka kembali tautan rahasia atau coba lagi.",
+            "Unable to update chat. Retrying in the background; your draft is kept. Access may have expired.",
+            "Chat belum dapat diperbarui. Mencoba lagi di latar belakang; draft tetap tersimpan. Akses mungkin sudah berakhir.",
           )}
         </p>
       )}
-      <form onSubmit={send}>
-        <label>
-          {t("Message", "Pesan")}
-          <textarea
-            required
-            maxLength={2000}
-            rows={3}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </label>
-        <button disabled={busy || !body.trim()}>
-          {busy ? t("Sending…", "Mengirim…") : t("Send message", "Kirim pesan")}
-        </button>
-      </form>
+      {cannotSend ? (
+        <div className="consultation-closed" role="status">
+          <strong>{t("Consultation completed", "Konsultasi selesai")}</strong>
+          <p>
+            {historyPurged
+              ? t(
+                  "Chat history has been deleted.",
+                  "Riwayat chat telah dihapus.",
+                )
+              : t(
+                  "Messaging is closed for both parties. History is available for 3 days after completion.",
+                  "Pengiriman pesan ditutup untuk kedua pihak. Riwayat tersedia selama 3 hari setelah konsultasi selesai.",
+                )}
+          </p>
+          {!historyPurged && historyDeleteAt && (
+            <small>
+              {t("History deletion: ", "Penghapusan riwayat: ")}
+              {new Date(historyDeleteAt).toLocaleString(
+                language === "id" ? "id-ID" : "en-GB",
+                { timeZone: "Asia/Jakarta" },
+              )}{" "}
+              WIB
+            </small>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={send}>
+          <label>
+            {t("Message", "Pesan")}
+            <textarea
+              aria-label={t("Message", "Pesan")}
+              required
+              maxLength={2000}
+              rows={3}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </label>
+          <button disabled={busy || !body.trim()}>
+            {busy
+              ? t("Sending…", "Mengirim…")
+              : t("Send message", "Kirim pesan")}
+          </button>
+        </form>
+      )}
     </section>
   );
 }

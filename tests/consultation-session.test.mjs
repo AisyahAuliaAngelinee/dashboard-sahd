@@ -27,6 +27,7 @@ const serviceUrl = moduleUrl(
   `export const calls=[];export const conversations=new Map();export function serviceClient(){return {async rpc(name,args){calls.push({name,args});if(name==='read_civilian_conversation'){const data=conversations.get(args.token_hash);return data?{data,error:null}:{data:null,error:{message:'expired'}}}return {data:null,error:null}}}}`,
 );
 const originUrl = moduleUrl("export const validOrigin=()=>true;");
+const realtimeUrl=moduleUrl("export const broadcasts=[];export const consultationRealtimeTopic=id=>'consultation:test-'+id;export async function broadcastConsultationChange(id){broadcasts.push(id)}");
 const routeSource = readFileSync(
   new URL("../app/api/public/consultation-chat/route.ts", import.meta.url),
   "utf8",
@@ -35,9 +36,10 @@ const routeSource = readFileSync(
   .replace(/["']@\/lib\/supabase\/service["']/, JSON.stringify(serviceUrl))
   .replace(/["']@\/lib\/supabase\/server["']/, JSON.stringify(originUrl))
   .replace(/["']@\/lib\/consultation-session["']/, JSON.stringify(sessionUrl));
+const resolvedRouteSource=routeSource.replace(/["']@\/lib\/consultation-realtime["']/, JSON.stringify(realtimeUrl));
 const route = await import(
   moduleUrl(
-    ts.transpileModule(routeSource, {
+    ts.transpileModule(resolvedRouteSource, {
       compilerOptions: {
         module: ts.ModuleKind.ES2022,
         target: ts.ScriptTarget.ES2022,
@@ -132,6 +134,15 @@ test("another tab cannot redirect a message or read marker into a different sele
     ).status,
     409,
   );
+});
+test("only authorized successful sends emit a realtime invalidation", async()=>{
+ const {broadcasts}=await import(realtimeUrl);broadcasts.length=0;
+ assert.equal((await route.POST(post({id:'other-person',body:'Rejected'}))).status,409);
+ assert.deepEqual(broadcasts,[]);
+ assert.equal((await route.POST(post({id:'owned',body:'Accepted'}))).status,201);
+ assert.deepEqual(broadcasts,['owned']);
+ const response=await route.GET(new Request('https://example.com/api/public/consultation-chat?id=owned'));
+ assert.equal((await response.json()).realtimeTopic,'consultation:test-owned');
 });
 test("expired links cannot restore access; logout clears current and saved conversations", async () => {
   assert.equal(

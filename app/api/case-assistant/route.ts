@@ -1,8 +1,10 @@
+import { CASE_ASSISTANT_ENABLED } from "@/lib/feature-flags";
 import { serverClient, validOrigin } from "@/lib/supabase/server";
 import { geminiGenerate } from "@/lib/gemini";
 import { assistantFields, parseCaseResult } from "@/lib/case-assistant";
 export const maxDuration = 60;
 export async function POST(request: Request) {
+	if (!CASE_ASSISTANT_ENABLED) return Response.json({ error: "Case Assistant sementara dinonaktifkan.", code: "FEATURE_DISABLED" }, { status: 503, headers: { "Cache-Control": "no-store" } });
 	if (!validOrigin(request))
 		return Response.json({ error: "Origin tidak valid." }, { status: 403 });
 	const client = await serverClient();

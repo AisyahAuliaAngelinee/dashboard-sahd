@@ -27,7 +27,9 @@ type Conversation = {
   time: string;
   doctors: string[];
   unread: number;
-  expiresAt: string;
+  expiresAt: string | null;
+  completedAt?: string | null;
+  historyDeleteAt?: string | null;
 };
 export default function PublicConsultationHub() {
   const [language, setLanguage] = useState<"en" | "id">("en"),
@@ -43,6 +45,7 @@ export default function PublicConsultationHub() {
     try {
       const r = await fetch("/api/public/consultation-chat?view=inbox", {
         cache: "no-store",
+        headers: { "X-Sahd-Background": "1" },
       });
       if (r.ok) {
         const b = await r.json();
@@ -211,8 +214,8 @@ export default function PublicConsultationHub() {
             {error && (
               <p role="alert">
                 {t(
-                  "This private link is invalid or the consultation has expired.",
-                  "Tautan rahasia tidak valid atau jadwal konsultasi telah berlalu.",
+                  "This private link is invalid or the chat history has expired.",
+                  "Tautan rahasia tidak valid atau masa penyimpanan chat telah berakhir.",
                 )}
               </p>
             )}
@@ -223,8 +226,8 @@ export default function PublicConsultationHub() {
                 </strong>
                 <p>
                   {t(
-                    "Use it to return on another device. Keep it private. Access ends at your appointment time.",
-                    "Gunakan untuk kembali dari perangkat lain. Jangan dibagikan. Akses berakhir saat jadwal konsultasi.",
+                    "Use it to return on another device. Keep it private. Chat closes when your doctor marks the consultation complete. History is kept for 3 more days.",
+                    "Gunakan untuk kembali dari perangkat lain. Jangan dibagikan. Chat ditutup saat dokter menandai konsultasi selesai. Riwayat tersimpan selama 3 hari berikutnya.",
                   )}
                 </p>
                 <input
@@ -253,6 +256,7 @@ export default function PublicConsultationHub() {
                   key={selected.id}
                   id={selected.id}
                   guest
+                  readOnly={!!selected.completedAt}
                   language={language}
                 />
               </>
@@ -269,8 +273,8 @@ export default function PublicConsultationHub() {
                 {!rows.length && (
                   <p>
                     {t(
-                      "No active consultations. Start a consultation or open your private link to see your chat history.",
-                      "Belum ada konsultasi aktif. Ajukan konsultasi atau buka tautan rahasia untuk melihat riwayat chat.",
+                      "No available consultations. Start a consultation or open your private link to see your chat history.",
+                      "Belum ada konsultasi yang tersedia. Ajukan konsultasi atau buka tautan rahasia untuk melihat riwayat chat.",
                     )}
                   </p>
                 )}
@@ -281,6 +285,11 @@ export default function PublicConsultationHub() {
                     onClick={() => void choose(c)}
                   >
                     <strong>{specialtyLabel(c.specialty, language)}</strong>
+                    {c.completedAt && (
+                      <small>
+                        {t("Completed · read only", "Selesai · hanya baca")}
+                      </small>
+                    )}
                     <span>{c.doctors.join(", ")}</span>
                     <small>
                       {c.date} · {c.time.slice(0, 5)} WIB

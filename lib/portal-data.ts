@@ -1,3 +1,4 @@
+import {CASE_ASSISTANT_ENABLED} from './feature-flags';
 export type Profile = { id:string; name:string; accountName?:string; badgeNumber?:string; role:string; accessRole?:'Member'|'Admin'|'Superadmin'; division:string; position?:string; teams?:string[]; providers:string[]; avatar:string; notifications:boolean; tutorialCompleted?:boolean };
 export type Appointment = { id:string; name:string; complaint:string; doctor:string; date:string; createdAt:string; status:string };
 export type Surgery = { createdBy?:string; participantIds?:string[]; doctorId?:string; doctorName?:string; assistantNames?:string[]; id:string; category:'minor'|'major'; performedAt:string; status:'completed'; final:boolean };
@@ -19,7 +20,7 @@ export const demoNotices:Notice[] = [
  {id:'n3',title:'Janji temu baru',body:'Liam Anderson mengajukan consultation.',type:'appointment',href:'/consultations/c-102',read:false,at:'8 Okt · 11.20 WIB'},
 ];
 export const navigation = [
- {label:'Dashboard',href:'/dashboard',icon:'dashboard'}, {label:'Medical Service',href:'/reports/medical',icon:'report'}, {label:'Fire Department',href:'/reports/fire',icon:'fire'}, {label:'Patient Consent',href:'/patient-consents',icon:'consent'}, {label:'Case Assistant',href:'/case-assistant',icon:'assistant'}, {label:'3D Anatomy',href:'/anatomy',icon:'anatomy'}, {label:'Consultation',href:'/consultations',icon:'calendar'}, {label:'Announcement',href:'/announcements',icon:'announcement'}, {label:'Trash',href:'/trash',icon:'trash'},
+ {label:'Dashboard',href:'/dashboard',icon:'dashboard'}, {label:'Medical Service',href:'/reports/medical',icon:'report'}, {label:'Fire Department',href:'/reports/fire',icon:'fire'}, {label:'Patient Consent',href:'/patient-consents',icon:'consent'}, ...(CASE_ASSISTANT_ENABLED ? [{label:'Case Assistant',href:'/case-assistant',icon:'assistant'}] : []), {label:'3D Anatomy',href:'/anatomy',icon:'anatomy'}, {label:'Consultation',href:'/consultations',icon:'calendar'}, {label:'Announcement',href:'/announcements',icon:'announcement'}, {label:'Trash',href:'/trash',icon:'trash'},
 ];
 
 export const reportGroups = [

@@ -173,9 +173,9 @@ After migration 035, run `supabase/migrations/036_consultation_chat.sql`, then `
 
 - Assign **General Practitioner** or a specialty through the member position/specialty selector. Only active Medical Service members with these assignments appear in the public directory; existing members are not automatically assigned a specialty.
 - The civilian selects a specialty only. All active Medical Service doctors assigned that specialty at submission receive the consultation and new-message notifications. Other specialties and inactive accounts do not receive them. Portal notifications are restricted to their recipient.
-- Submission opens the floating Messaging panel without leaving the public page. Save the random secret link before leaving. With migration 039, civilian access and sending messages expire at the scheduled appointment (WIB). Anyone with the link can access that conversation until expiry; it never grants staff portal access.
+- Submission opens the floating Messaging panel without leaving the public page. Save the random secret link before leaving. With migration 040, messaging stays open until an assigned doctor marks the consultation complete; history remains readable for 72 hours afterward. Anyone with the link can access that conversation until history expires; it never grants staff portal access.
 - The secret is exchanged from the URL fragment, removed from the address bar, and stored in a scoped HttpOnly cookie. The database stores its SHA-256 hash, inaccessible to portal users.
-- The civilian and recipient doctors can send messages (2,000 characters, 20/minute per side). Chat refreshes every five seconds. Civilian messages notify the recipient specialist team; doctor replies appear in the civilian dashboard. No Discord DM is sent.
+- The civilian and recipient doctors can send messages (2,000 characters, 20/minute per side). Chat uses WebSocket invalidations with a 15-second background recovery check. Civilian messages notify the recipient specialist team; doctor replies appear in the civilian dashboard. No Discord DM is sent.
 - Previous consultations created under 035 remain readable by their recipients but have no guest chat capability. New submissions use the private-chat flow.
 
 Validation: isolated PostgreSQL checks cover directory filtering, recipient isolation, secret access, both chat directions, denied unrelated access, and expiration. Live specialty-group verification requires migration 037 to be applied.
@@ -215,7 +215,30 @@ Apply `supabase/migrations/039_consultation_messaging.sql` after 038 in developm
 - Six specialties remain mapped to their existing portal assignments: General Practitioner, Neurosurgery, Psychiatry, Traumatology, Forensic Medicine, and Anesthesiology. Unavailable specialties are shown disabled.
 - Discord usernames accept 2–32 lowercase letters, digits, underscores, or periods, with no consecutive periods. They are contact details, not proof of identity or authorization.
 - Messaging lists up to eight recently accessed, still-active consultations per browser using HttpOnly cookies. Restore another device with its private link. Clearing device access deletes these cookies; saved private links remain valid until expiry.
-- Chat displays the replying doctor's name, polls every five seconds, and guards against sending into another conversation when a different browser tab changes selection.
-- New links expire exactly at the appointment in Asia/Jakarta. Existing links expire at the earlier of their original expiry and appointment. Expired conversations leave the civilian inbox; staff records remain stored.
+- Chat displays the replying doctor's name, receives WebSocket updates, and guards against sending into another conversation when a different browser tab changes selection.
+- Migration 039 originally expired links at the appointment. Migration 040 supersedes this: open consultations remain accessible until marked complete; completed history remains accessible for 72 hours.
 - New form, Messaging, and Services menu labels follow the saved `sahd-language` preference, with English/Indonesian controls in the popup and inbox.
 - No new environment variables. Run `npm test` and `npm run build`. Database validation must additionally exercise 039 against an isolated PostgreSQL instance and verify specialty recipients, expiry, and sender names.
+
+### Realtime consultation chat
+
+- Both civilian and doctor chat listen through Supabase Realtime Broadcast (WebSocket). The server publishes an empty `messages-changed` signal only after a successful authorized send. The browser then fetches messages through the existing access-controlled API.
+- Opaque topics are derived server-side with HMAC, never from public conversation IDs alone. Broadcasts contain no message text, sender information, or secret link. Topics are not a replacement for authorization: expired or revoked API access still prevents reading/sending. WebSocket delivery needs no additional environment variable.
+- A separate nonpersistent Supabase client handles broadcast subscriptions without changing the staff login session. A background check every 15 seconds and a reconnect/visibility check recover missed events. Failed broadcasts do not roll back an already saved message.
+- Initial history, own sent messages, and incoming messages while near the bottom auto-scroll to the latest message. Reading older messages preserves the scroll position and shows a **New messages** button.
+- Notification-driven refresh keeps the doctor detail and chat mounted. Existing messages and drafts remain during transient fetch errors. Silent refresh requests do not trigger the global navigation progress indicator.
+
+### Consultation room and completion (migration 040)
+
+Apply `supabase/migrations/040_consultation_completion.sql` after 039 in development and production before releasing this UI. The migration installs/enables `pg_cron` and schedules `sahd-consultation-history-cleanup` every minute. Run it as `postgres` in Supabase SQL Editor. If scheduler setup fails, the transaction rolls back rather than leaving cleanup silently disabled.
+
+- Doctor portal uses a two-panel inbox: search/status/sort and consultation list on the left, patient details/request/chat on the right. Mobile shows one panel at a time with a back link.
+- Only an active assigned recipient can **Mark as Complete**, through an authenticated database function. A repeat completion preserves the original timestamp. Send and completion both lock the consultation row to prevent messages being accepted after completion.
+- Appointment time no longer closes chat. Existing uncompleted links regain access under this rule. When marked complete, both sides become read-only immediately; their history remains available for exactly 72 hours from completion.
+- RLS and the guest read function deny expired history even before cleanup runs. The minute-by-minute job deletes chat messages and invalidates the guest token, retaining the consultation record and completion audit fields (`completed_at`, `completed_by`, `history_delete_at`, `history_deleted_at`). No automatic reopen is provided.
+- Inspect the job in Supabase Cron; physical deletion occurs on the next scheduled run after the 72-hour cutoff. Access is already denied at the cutoff. The job processes up to 500 expired consultations per run and safely retries.
+- Validation covers assigned/unassigned completion, both senders blocked after completion, idempotence, open chat after appointment, read-only history during retention, exact RLS cutoff, message/token cleanup, retained consultation records, and desktop/mobile UI.
+
+### Temporary Case Assistant suspension
+
+Case Assistant is currently disabled by `CASE_ASSISTANT_ENABLED` in `lib/feature-flags.ts`. The portal navigation/search and tutorial do not offer it; its page displays a localized unavailable message. The API rejects both generation and translation with `503 FEATURE_DISABLED` before accessing accounts, quotas, or Gemini. Existing report drafts and saved reports are preserved. Re-enable the shared flag only when the feature is ready for release.

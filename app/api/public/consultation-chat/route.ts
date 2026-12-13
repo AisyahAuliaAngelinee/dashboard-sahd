@@ -1,3 +1,7 @@
+import {
+  consultationRealtimeTopic,
+  broadcastConsultationChange,
+} from "@/lib/consultation-realtime";
 import { cookies } from "next/headers";
 import { serviceClient } from "@/lib/supabase/service";
 import { validOrigin } from "@/lib/supabase/server";
@@ -64,7 +68,10 @@ export async function GET(request: Request) {
         { error: "Tautan tidak valid atau sudah kedaluwarsa." },
         { status: 404, headers },
       )
-    : Response.json(data, { headers });
+    : Response.json(
+        { ...data, realtimeTopic: consultationRealtimeTopic(data.id) },
+        { headers },
+      );
 }
 export async function POST(request: Request) {
   if (!validOrigin(request))
@@ -175,6 +182,7 @@ export async function POST(request: Request) {
     message_body: b.body.trim(),
     guest_hash: hash,
   });
+  if (!error) await broadcastConsultationChange(conversation.data.id);
   return error
     ? Response.json(
         {
