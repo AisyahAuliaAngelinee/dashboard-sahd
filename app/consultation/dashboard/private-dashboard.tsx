@@ -1,13 +1,3 @@
 'use client';
-import {useEffect,useState,useRef} from 'react';
-import Link from 'next/link';
-import ConsultationChat from '@/components/portal/consultation-chat';
-import {specialtyLabel} from '@/lib/civilian-consultation';
-type Conversation={name:string;specialty:string;date:string;time:string;complaint:string;doctors:string[];expiresAt:string};
-export default function Dashboard(){
- const restore=useRef<Promise<void>|null>(null);
- const [data,setData]=useState<Conversation|null>(null),[secret,setSecret]=useState(''),[error,setError]=useState(''),[copied,setCopied]=useState(false);
- useEffect(()=>{let active=true;if(!restore.current){const token=new URLSearchParams(location.hash.slice(1)).get('access');history.replaceState(null,'',location.pathname);restore.current=(async()=>{if(token){const r=await fetch('/api/public/consultation-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'restore',token})});if(!r.ok)throw Error((await r.json()).error);setSecret(`${location.origin}/consultation/dashboard#access=${token}`)}})()}async function load(){try{await restore.current;const r=await fetch('/api/public/consultation-chat',{cache:'no-store'});const b=await r.json();if(!r.ok)throw Error(b.error);if(active)setData(b)}catch(e){if(active)setError(e instanceof Error?e.message:'Dashboard gagal dimuat.')}}void load();return()=>{active=false}},[]);
-
- return <main className="public-consultation civilian-dashboard"><div className="civilian-links"><Link href="/">SAHD</Link> · <Link href="/consultation">Konsultasi baru</Link></div><h1>Dashboard konsultasi</h1>{error?<p role="alert">{error}</p>:!data?<p role="status">Memuat konsultasi…</p>:<>{secret&&<aside className="consultation-secret"><strong>Simpan tautan rahasia Anda</strong><p>Siapa pun yang memiliki tautan ini dapat membaca dan mengirim pesan pada konsultasi Anda. Jangan bagikan kepada orang lain.</p><button onClick={async()=>{try{await navigator.clipboard.writeText(secret);setCopied(true)}catch{setCopied(false)}}}>{copied?'Tautan disalin':'Salin tautan rahasia'}</button><details><summary>Tampilkan tautan untuk disimpan</summary><input aria-label="Tautan rahasia" value={secret} readOnly onFocus={e=>e.target.select()}/></details></aside>}<h2>{data.name}</h2><p>{specialtyLabel(data.specialty)} · {data.doctors.join(', ')}</p><p>Jadwal diajukan: {data.date} {data.time.slice(0,5)} WIB. Tunggu konfirmasi dokter melalui chat.</p><p className="consultation-complaint">{data.complaint}</p><p>Akses berlaku sampai {new Date(data.expiresAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}.</p><ConsultationChat guest/><button onClick={async()=>{await fetch('/api/public/consultation-chat',{method:'DELETE'});location.assign('/consultation')}}>Keluar dari dashboard</button></>}</main>
-}
+import Home from '../../page';
+export default function Dashboard(){return <Home/>}

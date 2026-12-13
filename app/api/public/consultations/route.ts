@@ -22,7 +22,7 @@ export async function POST(request:Request){
  const ip=process.env.VERCEL?request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()||'unknown':'local';
  const fingerprint=createHmac('sha256',process.env.SUPABASE_SERVICE_ROLE_KEY!).update(ip).digest('hex');
  const token=createGuestToken();
- const {error}=await c.rpc('create_civilian_conversation',{input:{name:b.name.trim(),specialty:b.specialty,date:b.date,time:b.time,discordId:b.discordId.trim(),complaint:b.complaint.trim()},request_fingerprint:fingerprint,token_hash:hashGuestToken(token)});
+ const {error}=await c.rpc('create_civilian_conversation',{input:{name:b.name.trim(),specialty:b.specialty,date:b.date,time:b.time,discordUsername:b.discordUsername.trim(),complaint:b.complaint.trim()},request_fingerprint:fingerprint,token_hash:hashGuestToken(token)});
  if(error){const rate=error.message==='Rate limit exceeded';const unavailable=error.message==='Specialty unavailable';return Response.json({error:rate?'Terlalu banyak permintaan. Coba kembali dalam satu jam.':unavailable?'Spesialis tersebut belum tersedia. Silakan pilih yang lain.':'Konsultasi belum dapat dikirim. Silakan coba kembali.'},{status:rate?429:unavailable?409:503,...(rate?{headers:{'Retry-After':'3600'}}:{})})}
  await setGuestSession(token);
  return Response.json({ok:true,accessToken:token},{status:201,headers:privateConversationHeaders});

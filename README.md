@@ -157,11 +157,11 @@ Login tetap menggunakan Discord OAuth melalui browser. Login langsung memakai se
 
 ## Konsultasi civilian tanpa login
 
-- Buka `/consultation` dari navbar website publik. Form berisi nama IC, jenis spesialis, tanggal dan jam WIB, ID Discord numerik, serta keluhan.
+- Buka **Services → Consultation** dari navbar publik untuk membuka popup. Form berisi nama IC, jenis spesialis, tanggal dan jam WIB, username Discord, serta keluhan.
 - Jalankan `supabase/migrations/035_civilian_consultations.sql` setelah migration 034 di project yang sesuai. API publik menggunakan `SUPABASE_SERVICE_ROLE_KEY` hanya di server, tidak pernah di browser.
 - Di **Admin Panel → Member Assignment**, tambahkan posisi spesialis pada dokter di Medical Service. Pilih Anesthesiology, Psychiatry, Neurosurgery, Traumatology, atau Forensic Medicine. Jabatan dokter yang sudah ada dapat tetap dipilih bersama spesialisnya. Jenis spesialis tanpa dokter aktif tidak menerima permintaan.
 - Pengiriman membuat permintaan dan notifikasi portal untuk dokter aktif dengan spesialis yang cocok dalam satu transaksi. Tidak mengirim Discord DM atau device push. Dokter membaca detail dari notifikasi dan menghubungi civilian untuk konfirmasi jadwal. Formulir staf, edit, dan perubahan status melalui endpoint lama sudah dinonaktifkan. Riwayat lama tidak dihapus.
-- Tabel baru `civilian_consultations` menyimpan permintaan; `civilian_consultation_recipients` membatasi akses penerima; `civilian_consultation_limits` membatasi pengiriman hingga tiga kali per jam per alamat koneksi dan ID Discord. Pengunjung anonim tidak mendapat akses baca tabel. Admin tetap dapat membaca permintaan. Validasi jadwal memakai WIB dan hanya menerima jadwal mendatang hingga 366 hari.
+- Tabel baru `civilian_consultations` menyimpan permintaan; `civilian_consultation_recipients` membatasi akses penerima; `civilian_consultation_limits` membatasi pengiriman hingga tiga kali per jam per alamat koneksi dan username Discord. Pengunjung anonim tidak mendapat akses baca tabel. Admin tetap dapat membaca permintaan. Validasi jadwal memakai WIB dan hanya menerima jadwal mendatang hingga 366 hari.
 - Daftar portal dan latest appointments memakai sumber konsultasi civilian. Daftar penerima disimpan saat permintaan dikirim. Penugasan spesialis baru berlaku untuk permintaan berikutnya.
 - Pada mobile, **Portal** dan **Visit Us** tersedia di burger menu. Fullscreen report memakai posisi viewport tanpa transform bawaan dialog agar dokumen tetap terpusat pada desktop.
 
@@ -173,7 +173,7 @@ After migration 035, run `supabase/migrations/036_consultation_chat.sql`, then `
 
 - Assign **General Practitioner** or a specialty through the member position/specialty selector. Only active Medical Service members with these assignments appear in the public directory; existing members are not automatically assigned a specialty.
 - The civilian selects a specialty only. All active Medical Service doctors assigned that specialty at submission receive the consultation and new-message notifications. Other specialties and inactive accounts do not receive them. Portal notifications are restricted to their recipient.
-- Submission opens `/consultation/dashboard` without login. A random secret link grants access to that consultation only for 30 days; save it before leaving. Anyone with the link can use the conversation. It does not grant staff portal access.
+- Submission opens the floating Messaging panel without leaving the public page. Save the random secret link before leaving. With migration 039, civilian access and sending messages expire at the scheduled appointment (WIB). Anyone with the link can access that conversation until expiry; it never grants staff portal access.
 - The secret is exchanged from the URL fragment, removed from the address bar, and stored in a scoped HttpOnly cookie. The database stores its SHA-256 hash, inaccessible to portal users.
 - The civilian and recipient doctors can send messages (2,000 characters, 20/minute per side). Chat refreshes every five seconds. Civilian messages notify the recipient specialist team; doctor replies appear in the civilian dashboard. No Discord DM is sent.
 - Previous consultations created under 035 remain readable by their recipients but have no guest chat capability. New submissions use the private-chat flow.
@@ -206,3 +206,16 @@ Discord assignments synchronized on successful login by migration 038:
 | Doctor - Attending | `1338833106983194636` | Doctor Attending position |
 
 Mapped positions are authoritative: losing a mapped Discord role removes its corresponding website position at next login. Unmapped positions/specialties are preserved only when valid for the resulting division. No mapped division leaves the member unassigned (Trainee). Having both mapped division roles rejects login with an actionable error. Teams, display names, badge numbers, and Admin/Superadmin access are unchanged. Changes are recorded in assignment audit and `profiles.discord_synced_at`. Offline members are not synchronized until they sign in; bulk or continuous sync requires a server bot and appropriate permissions.
+
+### Popup consultation and Messaging (migration 039)
+
+Apply `supabase/migrations/039_consultation_messaging.sql` after 038 in development and production, together with this application release. It adds `discord_username` while preserving legacy numeric IDs, and replaces the submission function. The previous application cannot submit after this migration, so coordinate the migration with release activation.
+
+- Public Services dropdown includes offered services, Consultation, and Doctors. Consultation opens an accessible dialog; legacy `/consultation` opens the same dialog over the homepage.
+- Six specialties remain mapped to their existing portal assignments: General Practitioner, Neurosurgery, Psychiatry, Traumatology, Forensic Medicine, and Anesthesiology. Unavailable specialties are shown disabled.
+- Discord usernames accept 2–32 lowercase letters, digits, underscores, or periods, with no consecutive periods. They are contact details, not proof of identity or authorization.
+- Messaging lists up to eight recently accessed, still-active consultations per browser using HttpOnly cookies. Restore another device with its private link. Clearing device access deletes these cookies; saved private links remain valid until expiry.
+- Chat displays the replying doctor's name, polls every five seconds, and guards against sending into another conversation when a different browser tab changes selection.
+- New links expire exactly at the appointment in Asia/Jakarta. Existing links expire at the earlier of their original expiry and appointment. Expired conversations leave the civilian inbox; staff records remain stored.
+- New form, Messaging, and Services menu labels follow the saved `sahd-language` preference, with English/Indonesian controls in the popup and inbox.
+- No new environment variables. Run `npm test` and `npm run build`. Database validation must additionally exercise 039 against an isolated PostgreSQL instance and verify specialty recipients, expiry, and sender names.

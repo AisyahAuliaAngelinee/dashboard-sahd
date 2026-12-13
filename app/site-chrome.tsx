@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	Plus,
 	ChevronDown,
@@ -11,8 +11,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Gallery from "./gallery";
+import PublicConsultationHub from "./consultation/public-hub";
 export function SiteHeader() {
 	const [menu, setMenu] = useState(false);
+ const [language,setLanguage]=useState('en');
+ useEffect(()=>{const sync=()=>{try{setLanguage(localStorage.getItem('sahd-language')||'en')}catch{}};sync();window.addEventListener('sahd-public-language',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('sahd-public-language',sync);window.removeEventListener('storage',sync)}},[]);
+ const t=(en:string,id:string)=>language==='id'?id:en;
 	const divisionMenu = useRef<HTMLDetailsElement>(null);
 	return (
 		<>
@@ -41,15 +45,21 @@ export function SiteHeader() {
 					{[
 						["Home", "home"],
 						["Facilities", "facility"],
-						["Services", "services"],
-						["Doctors", "doctors"],
+
+
 						["Locations", "locations"],
 					].map(([label, id]) => (
 						<a onClick={() => setMenu(false)} key={id} href={"/#" + id}>
 							{label}
 						</a>
 					))}
-					<Link href="/consultation" onClick={() => setMenu(false)}>Consultation</Link>
+					<details className="division-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
+ <summary>{t('Services','Layanan')} <ChevronDown size={13}/></summary>
+ <div className="division-dropdown" onClick={e=>{setMenu(false);const details=e.currentTarget.closest('details');if(details)details.open=false}}>
+ <a href="/#services">{t('Our services','Jasa yang ditawarkan')}</a>
+ <a href="/consultation" onClick={e=>{e.preventDefault();window.dispatchEvent(new Event('sahd-open-consultation'))}}>{t('Consultation','Konsultasi')}</a>
+ <a href="/#doctors">{t('Doctors','Dokter')}</a>
+ </div></details>
 					<div className="mobile-nav-actions"><Link href="/login" onClick={() => setMenu(false)}>Portal <ArrowUpRight size={16}/></Link><a href="/#locations" onClick={() => setMenu(false)}>Visit Us <ArrowUpRight size={16}/></a></div>
 					<details
 						className="division-menu"
@@ -110,6 +120,7 @@ export function SiteHeader() {
 					{menu ? <X /> : <Menu />}
 				</button>
 			</header>
+            <PublicConsultationHub/>
 		</>
 	);
 }
