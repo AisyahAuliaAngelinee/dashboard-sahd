@@ -8382,3 +8382,55 @@ html[data-sahd-theme="dark"] .portal .report-studio .fire-document { background:
 .portal .topbar .account-trigger { min-width: var(--topbar-control); }
 .portal .topbar .demo-note { border-radius: 999px; padding-inline: 14px; }
 html[data-sahd-theme="dark"] .portal .topbar .demo-note { background: color-mix(in srgb, #f0a64a 14%, var(--card-strong)); color: #f3c98b; border-color: transparent; }
+
+/* Topbar never overflows: the account copy truncates and the demo chip folds to its icon. */
+.portal .topbar,
+html[data-sahd-theme="dark"] .portal .topbar { background: var(--canvas); }
+.portal .topbar > .ml-auto { min-width: 0; flex-shrink: 1; }
+.portal .topbar .account-trigger { min-width: var(--topbar-control); max-width: 280px; flex-shrink: 1; }
+.portal .topbar .account-copy b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal .topbar .account-badges { flex-wrap: nowrap; overflow: hidden; }
+@media (max-width: 1520px) {
+	.portal .topbar .demo-note { width: var(--topbar-control); padding: 0; justify-content: center; font-size: 0; gap: 0; flex-shrink: 0; }
+	.portal .topbar .demo-note svg { width: 16px; height: 16px; }
+}
+
+/* Surgery step 3 (Edit & export) in the studio style: the editable report sits as a sheet of paper
+   on a soft surface, and the actions column stays in view while scrolling. */
+.portal .report-preview-layout { align-items: start; }
+.portal .report-preview-layout > .panel:first-child { background: color-mix(in srgb, var(--canvas) 70%, var(--card-strong)); }
+.portal .report-preview-layout .report-rich-editor {
+	border: 0;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 1px 2px #1c2e4012, 0 14px 40px #1c2e401a;
+}
+.portal .report-preview-layout .report-editor-toolbar { padding: 8px 12px; background: #f8fafc; border-bottom-color: #e5ebf0; }
+.portal .report-preview-layout .report-rich-editor .tiptap,
+html[data-sahd-theme="dark"] .portal .report-preview-layout .report-rich-editor .tiptap {
+	padding: 36px 44px;
+	min-height: 640px;
+	background: #fff;
+	color: #1c2e40;
+	font: 13px/1.75 "DM Sans", Arial, sans-serif;
+}
+html[data-sahd-theme="dark"] .portal .report-preview-layout .report-rich-editor { box-shadow: 0 14px 40px #0006; }
+.portal .report-preview-layout > .report-export { position: sticky; top: 96px; max-height: calc(100dvh - 120px - var(--demo-preview-height, 0px)); overflow-y: auto; }
+.portal .report-export h2 { display: flex; align-items: center; gap: 8px; }
+.portal .report-export input[type="file"] { width: 100%; padding: 6px; border: 1px dashed var(--line); border-radius: 14px; background: var(--card); color: var(--muted-ink); font-size: 12px; cursor: pointer; }
+.portal .report-export input[type="file"]::file-selector-button { margin-right: 10px; padding: 8px 14px; border: 0; border-radius: 10px; background: var(--featured); color: var(--featured-foreground); font: 600 12px "DM Sans", sans-serif; cursor: pointer; }
+.portal .report-export input[type="file"]:hover { border-color: var(--primary); }
+@media (max-width: 900px) {
+	.portal .report-preview-layout > .report-export { position: static; max-height: none; }
+	.portal .report-preview-layout .report-rich-editor .tiptap,
+	html[data-sahd-theme="dark"] .portal .report-preview-layout .report-rich-editor .tiptap { padding: 22px 18px; min-height: 0; }
+}
+.portal .report-preview-layout .report-rich-editor .tiptap,
+.portal .report-preview-layout .report-rich-editor .tiptap * { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.portal .report-preview-layout .report-rich-editor .tiptap { max-width: 100%; overflow-x: hidden; }
+@media (max-width: 760px) { .portal .topbar .demo-note { display: none; } }
+@media (max-width: 760px) {
+	.portal .topbar .searchtrigger { flex: 1 1 0; width: auto; min-width: var(--topbar-control); }
+	.portal .topbar > .ml-auto { flex-shrink: 0; }
+}
+.portal .report-preview-layout .report-preview-document { width: auto !important; min-width: 0 !important; }
