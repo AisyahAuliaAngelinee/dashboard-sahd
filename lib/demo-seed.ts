@@ -9,7 +9,7 @@ import type { SavedReport } from './report-list';
 import type { ConsentRow } from './consent-list';
 import type { Profile } from './portal-data';
 
-export const DEMO_SEED_VERSION = 'sahd-demo-seed-v3';
+export const DEMO_SEED_VERSION = 'sahd-demo-seed-v4';
 /** Today in WIB. Demo records are dated relative to the day they are first seeded. */
 export const demoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -218,7 +218,7 @@ function plasticReports(profile: Profile) {
 			// The first reports carry before/after photos so the attachment gallery has something to open.
 			attachments: i < 3 ? demoPhotos(name, i) : [],
 		};
-		return { id: `demo-plastic-v3-${i + 1}`, title: `Plastic Surgery — ${name}`, draft, created_at: created, created_by: profile.id, created_by_name: profile.name, report_text: plasticText(draft) };
+		return { id: `demo-plastic-v3-${i + 1}`, title: `Plastic Surgery — ${name}${draft.newPlayer ? ' (NEW)' : ''}`, draft, created_at: created, created_by: profile.id, created_by_name: profile.name, report_text: plasticText(draft) };
 	});
 }
 
@@ -318,7 +318,7 @@ export function seedDemoData(profile: Profile, members: Profile[], store: Storag
 	};
 	fill('sahd-demo-reports', medicalReports(profile, members));
 	fill('sahd-demo-fire-reports', fireReports(profile, members));
-	fill('sahd-demo-plastic-reports', plasticReports(profile), /^demo-plastic-\d+$/);
+	fill('sahd-demo-plastic-reports', plasticReports(profile), /^demo-plastic-(v3-)?\d+$/);
 	fill(`sahd-consents:${profile.id}`, consents(profile));
 	fill('sahd-demo-announcements', announcements(profile));
 	store.setItem(DEMO_SEED_VERSION, new Date().toISOString());

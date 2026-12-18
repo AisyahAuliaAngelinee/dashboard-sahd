@@ -8659,3 +8659,70 @@ html:has(.portal)::-webkit-scrollbar,
 .portal *,
 html:has(.portal),
 [data-slot="dialog-content"] { scrollbar-width: none !important; }
+
+/* ==========================================================================
+   One size for every field and toggle across the portal (the demo preview bar keeps its own).
+   Fields: 42px tall. Toggle groups: 42px with 34px options. Switches: 36x20.
+   ========================================================================== */
+.portal { --field-height: 42px; --field-radius: 12px; --toggle-option: 34px; }
+.portal :is(
+	input:not([type=checkbox], [type=radio], [type=file], [type=hidden], [type=range], [type=color], .sr-only),
+	select,
+	.report-select-trigger,
+	.report-date-trigger,
+	[data-slot="select-trigger"]
+):not(.demo-preview-bar *):not(.table-search *):not(.consultation-inbox-search *):not(.topbar *) {
+	height: var(--field-height) !important;
+	min-height: var(--field-height) !important;
+	box-sizing: border-box;
+	padding-top: 0;
+	padding-bottom: 0;
+	border-radius: var(--field-radius);
+}
+/* Search boxes whose border sits on a wrapper. */
+.portal :is(.table-search, .consultation-inbox-search) {
+	height: var(--field-height);
+	min-height: var(--field-height);
+	box-sizing: border-box;
+	padding-top: 0;
+	padding-bottom: 0;
+	border-radius: var(--field-radius);
+}
+.portal :is(.table-search, .consultation-inbox-search) input { height: 100% !important; min-height: 0 !important; }
+/* Segmented toggles (payment, payment method, chart series tabs). */
+.portal :is(.report-payment-toggle, .plastic-method, .dash-tabs, [data-slot="tabs-list"][data-variant="default"]) {
+	height: var(--field-height);
+	min-height: var(--field-height);
+	box-sizing: border-box;
+	padding: 4px;
+	gap: 4px;
+	align-items: stretch;
+	border-radius: var(--field-radius);
+}
+.portal :is(.report-payment-toggle, .plastic-method) > button,
+.portal :is(.dash-tabs, [data-slot="tabs-list"][data-variant="default"]) > [data-slot="tabs-trigger"] {
+	height: var(--toggle-option) !important;
+	min-height: 0 !important;
+	padding: 0 14px !important;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: calc(var(--field-radius) - 4px) !important;
+	font-size: 12.5px;
+	line-height: 1;
+}
+/* Switches. */
+.portal [data-slot="switch"] { width: 36px !important; height: 20px !important; padding: 0 2px; }
+.portal [data-slot="switch-thumb"] { width: 16px !important; height: 16px !important; }
+.portal .plastic-new-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, var(--card-strong)); color: var(--primary); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; vertical-align: 1px; }
+/* Switch thumb moves with the translate property (Tailwind v4); only that property is set here. */
+.portal [data-slot="switch"] { justify-content: flex-start !important; }
+.portal [data-slot="switch"] [data-slot="switch-thumb"] { transform: none !important; }
+.portal [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] { translate: 16px 0 !important; }
+.portal [data-slot="switch"][data-state="unchecked"] [data-slot="switch-thumb"] { translate: 0 0 !important; }
+/* Name label keeps the NEW badge on the same line. */
+.portal .field > label:has(.plastic-new-badge) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; }
+.portal .plastic-new-badge { width: auto; flex: 0 0 auto; }
+/* Every segmented toggle shares one surface. */
+.portal :is(.report-payment-toggle, .plastic-method) { display: inline-flex; border: 1px solid var(--line); background: var(--card); }
+html[data-sahd-theme="dark"] .portal :is(.report-payment-toggle, .plastic-method) { background: var(--card); border-color: var(--line); }
