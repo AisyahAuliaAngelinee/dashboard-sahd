@@ -47,3 +47,11 @@ Consent tersimpan ditautkan ke report sebagai relasi/link UI. Karena format asli
 Report menyimpan template_version, form_data, editor_document_json, plain_text_snapshot dan provenance. Metadata author_id, category, consent link dan imaging asset tidak mengubah teks template. Editor terbaru adalah sumber export; regeneration meminta review perubahan dan menjaga manual edits.
 
 Acceptance: urutan/label sesuai sumber; daftar >3 item tidak terpotong; supportive kosong tidak menghasilkan fake medication; follow-up paragraphs/points keduanya dipertahankan; GCS partial tidak ditotal; timestamp section dapat berbeda; prefill tidak menimpa manual edit; copy tidak menyertakan instruksi template; DOCX/PDF mempertahankan seluruh bagian serta unit dan SpO₂. Export produksi belum diimplementasikan.
+
+## Pembaruan implementasi — 19 Desember 2026
+- **Monitoring** — Form dibagi Before dan After. Tombol dadu per fase mengisi BP, HR, RR, Temperature, SpO₂, GCS dan status secara acak dalam rentang yang sesuai kategori kasus. Nilai ini simulasi RP dan tetap bisa diedit.
+- **Step 3** — Tombol dibagi dua baris (Copy/Save/Edit dan Export PDF/DOCX). Catatan kustom disimpan bersama report dan disinkronkan ke dokumen. "Open in new tab" ada di heading Step 3.
+- **Consent** — Consent tertaut tampil sebagai tile dengan preview. User dapat menambah atau menghapus consent; setelah itu pencocokan otomatis berhenti (`consentManual`). Isi export tidak berubah.
+- **Radiology** — Gemini hanya menyarankan prompt (modality, region, prompt) untuk membuat ilustrasi di luar portal. Gambar diunggah sebagai attachment.
+- **Attachment** — PNG, JPG/JPEG, WEBP, PDF dan DOCX. Membutuhkan migrasi `042_report_attachment_formats.sql`.
+- **List** — Bullet dan numbered list dari editor dipertahankan di preview, copy dan export.

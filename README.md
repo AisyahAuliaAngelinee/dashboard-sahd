@@ -105,6 +105,20 @@ Untuk memperbarui build, terapkan `scripts/patches/human-atlas-portal.patch` pad
 - **Profil** — Navbar langsung memperbarui display name. Akun tanpa nomor badge menampilkan **No Badge Number**.
 - **Akses** — Akses operasional dibuka untuk posisi dan divisi aktif. Grafik Member Performance khusus Director, Deputy Director, Advisor, Chief, dan Deputy. Penerapan migrasi Supabase `034_open_operational_access.sql` di production belum diverifikasi.
 
+## Update portal — 19 Desember 2026
+
+Rincian lengkap per file dan baris ada di [docs/UPDATE-2026-12-19.md](docs/UPDATE-2026-12-19.md).
+
+- **Interaksi** — Skeleton memudar ke konten, menu muncul dari arah pemicunya, tab dan toggle memakai pill yang meluncur, toast dan alert baru dengan framer-motion.
+- **Surgery** — Monitoring Before/After dengan TTV acak sesuai kasus, catatan kustom di Step 3, tombol Step 3 dua baris, consent tampil sebagai tile dengan preview dan dialog tambah, autofill dari consent, serta saran prompt radiology dari Gemini.
+- **Editor** — Bullet dan numbered list tetap tampil di preview dan export.
+- **Lampiran** — Hanya PNG, JPG/JPEG, WEBP, PDF, dan DOCX; isi file diperiksa di server. Jalankan migrasi `042_report_attachment_formats.sql` agar PDF/DOCX diterima di Surgery.
+- **Plastic** — New Player tercatat sebagai **FREE - New Citizens**.
+- **Konsultasi** — Memilih chat tidak me-render ulang halaman, daftar chat berjarak dan ber-border, halaman tidak ikut scroll.
+- **Settings** — Account Settings memakai container seperti Consultation Room.
+- **3D Anatomy** — Human Atlas tampil penuh tanpa kartu terpisah, kontrol Learn memakai shadcn/animate-ui, dan tab Learn aktif kembali terbaca.
+- **Environment** — `GEMINI_IMAGE_MODEL` tidak dipakai lagi.
+
 ## Struktur proyek
 
 ```text
