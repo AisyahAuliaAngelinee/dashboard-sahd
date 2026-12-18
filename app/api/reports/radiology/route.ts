@@ -1,9 +1,9 @@
 import {permissions} from '@/lib/access-policy';
 import type {Profile} from '@/lib/portal-data';
-import {serverClient,validOrigin} from '@/lib/supabase/server';
+import {serverClient,validOrigin,missingClientResponse} from '@/lib/supabase/server';
 export async function POST(request:Request){
  if(!validOrigin(request))return Response.json({error:'Origin tidak valid.'},{status:403});
- const client=await serverClient();if(!client)return Response.json({error:'Layanan belum tersedia.'},{status:503});
+ const client=await serverClient();if(!client)return missingClientResponse();
  const {data:{user}}=await client.auth.getUser();if(!user)return Response.json({error:'Login diperlukan.'},{status:401});
  const {data:profile}=await client.from('profiles').select('division,role,job_title,access_role').eq('id',user.id).single();if(!profile||!permissions({id:user.id,name:'',division:profile.division||'',role:profile.role,position:profile.job_title,accessRole:profile.access_role,teams:[],providers:[],avatar:'',notifications:true} as Profile).medicalWrite)return Response.json({error:'Akses anggota aktif diperlukan.'},{status:403});
  try{const form=await request.formData();const file=form.get('file');if(!(file instanceof File)||file.size===0||file.size>4194304)return Response.json({error:'Gambar maksimal 4 MB.'},{status:400});

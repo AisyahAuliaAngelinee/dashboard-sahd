@@ -29,3 +29,8 @@ export function appOrigin(request:Request){
  return parsed.origin;
 }
 export function validOrigin(request:Request){const origin=request.headers.get('origin');return !!origin&&origin===appOrigin(request)}
+/** serverClient() is null both when Supabase is not configured and when the session is no longer valid; tell them apart. */
+export function missingClientResponse(){
+ const configured=!!process.env.NEXT_PUBLIC_SUPABASE_URL&&!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ return configured?Response.json({error:'Sesi berakhir. Silakan login kembali.'},{status:401}):Response.json({error:'Layanan belum terhubung.'},{status:503});
+}
