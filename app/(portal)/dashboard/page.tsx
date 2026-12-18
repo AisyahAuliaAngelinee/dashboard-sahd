@@ -8,11 +8,10 @@ import {
 import { involvesMember, isReportParticipant } from "@/lib/report-involvement";
 import { LocalizedView } from "@/components/portal/localized-view";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
-	LineChart,
-	Line,
 	BarChart,
 	Bar,
 	Cell,
@@ -24,22 +23,89 @@ import {
 } from "recharts";
 import {
 	ArrowUpRight,
-	Flame,
-	Scissors,
-	HeartPulse,
 	Megaphone,
 	ChevronRight,
 	CalendarDays,
+	ArrowRight,
 } from "lucide-react";
 import { reportOverview, sortAppointments, type Period } from "@/lib/analytics";
 import { usePortal } from "@/components/portal/provider";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { consultationStatus } from "@/lib/consultation-list";
 import { usePreferences } from "@/components/portal/preferences";
 import ReportDateRange from "@/components/portal/report-date-range";
 import { ReportSelect } from "@/components/portal/report-fields";
+
+const SURGERY_COLOR = "var(--chart-surgery)";
+const FIRE_COLOR = "var(--chart-fire)";
+
+const periods: [Period, string][] = [
+	["all", "All time"],
+	["day", "Day"],
+	["week", "Week"],
+	["month", "Month"],
+	["year", "Year"],
+	["range", "Range"],
+];
+
+const sorts = [
+	["newest", "Terbaru dibuat"],
+	["oldest", "Terlama dibuat"],
+	["soon", "Jadwal terdekat"],
+	["late", "Jadwal terjauh"],
+	["az", "Nama A–Z"],
+	["za", "Nama Z–A"],
+	["statusAsc", "Status A–Z"],
+	["statusDesc", "Status Z–A"],
+];
+
+/** The same day in the previous period, so the headline card can show a trend. */
+function previousAnchor(anchor: string, period: Period) {
+	const date = new Date(`${anchor}T00:00:00Z`);
+	if (Number.isNaN(date.getTime())) return null;
+	if (period === "day") date.setUTCDate(date.getUTCDate() - 1);
+	else if (period === "week") date.setUTCDate(date.getUTCDate() - 7);
+	else if (period === "month") date.setUTCMonth(date.getUTCMonth() - 1);
+	else if (period === "year") date.setUTCFullYear(date.getUTCFullYear() - 1);
+	else return null;
+	return date.toISOString().slice(0, 10);
+}
+
+const toDate = (value: string) => {
+	const [y, m, d] = value.split("-").map(Number);
+	return new Date(y, (m || 1) - 1, d || 1);
+};
+const toKey = (date: Date) =>
+	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0])
+		.join("")
+		.toUpperCase();
+
+function StatusBadge({ status }: { status: string }) {
+	const tone =
+		status === "Pending"
+			? "pending"
+			: status === "Canceled"
+				? "canceled"
+				: "done";
+	return (
+		<span className="status-pill" data-tone={tone}>
+			{status}
+		</span>
+	);
+}
+
 export default function Dashboard() {
-	const { t } = usePreferences();
+	const { t, language } = usePreferences();
+	const reducedMotion = useReducedMotion();
 	const {
 		members,
 		profile,
@@ -67,7 +133,12 @@ export default function Dashboard() {
 		[tableFrom, setTableFrom] = useState(""),
 		[tableTo, setTableTo] = useState(""),
 		[sort, setSort] = useState("newest"),
-		[series, setSeries] = useState("all");
+		[series, setSeries] = useState("all"),
+		[day, setDay] = useState<Date | undefined>(),
+		[month, setMonth] = useState<Date>(() => toDate(now));
+	// The calendar formats dates with the browser's locale and time zone, so it renders after hydration.
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
 	const invalid =
 		period === "range" &&
 		(!from ||
@@ -105,17 +176,17 @@ export default function Dashboard() {
 		{
 			label: t("Major & Minor Surgery"),
 			count: performanceRow?.surgery || 0,
-			color: "#11958d",
+			color: SURGERY_COLOR,
 		},
 		{
 			label: t("Big Fire"),
 			count: performanceRow?.bigFire || 0,
-			color: "#ed7c35",
+			color: FIRE_COLOR,
 		},
 		{
 			label: t("Others"),
 			count: performanceRow?.others || 0,
-			color: "#7464cc",
+			color: "var(--chart-other)",
 		},
 	];
 	const ownSurgeries = useMemo(
@@ -129,30 +200,32 @@ export default function Dashboard() {
 		() => bigFires.filter((report) => isReportParticipant(report, profile.id)),
 		[bigFires, profile.id],
 	);
+	const activePeriod = invalid ? "week" : period;
 	const analytics = useMemo(
-		() =>
-			reportOverview(
-				ownSurgeries,
-				ownFires,
-				invalid ? "week" : period,
-				anchor,
-				from,
-				to,
-			),
-		[period, anchor, from, to, invalid, ownSurgeries, ownFires],
+		() => reportOverview(ownSurgeries, ownFires, activePeriod, anchor, from, to),
+		[activePeriod, anchor, from, to, ownSurgeries, ownFires],
 	);
 	const totals = useMemo(
-		() =>
-			reportOverview(
-				surgeries,
-				bigFires,
-				invalid ? "week" : period,
-				anchor,
-				from,
-				to,
-			),
-		[period, anchor, from, to, invalid, surgeries, bigFires],
+		() => reportOverview(surgeries, bigFires, activePeriod, anchor, from, to),
+		[activePeriod, anchor, from, to, surgeries, bigFires],
 	);
+	const trend = useMemo(() => {
+		const previous = previousAnchor(anchor, activePeriod);
+		if (!previous) return null;
+		const before = reportOverview(
+			surgeries,
+			bigFires,
+			activePeriod,
+			previous,
+			from,
+			to,
+		);
+		const was = before.surgery.total + before.fire.total;
+		const current = totals.surgery.total + totals.fire.total;
+		if (!was) return current ? { label: `+${current}`, up: true } : null;
+		const change = Math.round(((current - was) / was) * 100);
+		return { label: `${change >= 0 ? "+" : ""}${change}%`, up: change >= 0 };
+	}, [anchor, activePeriod, from, to, surgeries, bigFires, totals]);
 	const rows = useMemo(
 		() =>
 			sortAppointments(
@@ -167,6 +240,27 @@ export default function Dashboard() {
 			),
 		[tableFrom, tableTo, sort, appointments],
 	);
+	const booked = useMemo(
+		() => [...new Set(appointments.map((a) => a.date))].map(toDate),
+		[appointments],
+	);
+	const agenda = useMemo(() => {
+		const list = appointments.map((a) => ({
+			...a,
+			status: consultationStatus(a.status),
+		}));
+		if (day) {
+			const key = toKey(day);
+			return list.filter((a) => a.date === key);
+		}
+		const upcoming = list
+			.filter((a) => a.date >= now)
+			.sort((a, b) => a.date.localeCompare(b.date));
+		return (upcoming.length ? upcoming : sortAppointments(list, "newest")).slice(
+			0,
+			5,
+		);
+	}, [appointments, day, now]);
 	const hour = Number(
 		new Intl.DateTimeFormat("en-GB", {
 			timeZone: "Asia/Jakarta",
@@ -182,150 +276,186 @@ export default function Dashboard() {
 				: hour < 18
 					? "Selamat sore"
 					: "Selamat malam";
+	const locale = language === "id" ? "id-ID" : "en-US";
+	const formatDate = (value: string) =>
+		new Date(`${value}T00:00:00Z`).toLocaleDateString(locale, {
+			day: "numeric",
+			month: "short",
+			year: "numeric",
+			timeZone: "UTC",
+		});
+	const periodLabel = t(periods.find(([p]) => p === activePeriod)?.[1] || "");
+	const kpis = [
+		{
+			title: "Total cases",
+			value: totals.surgery.total + totals.fire.total,
+			href: "/reports/medical",
+			caption: trend ? `${trend.label} ${t("vs previous period")}` : periodLabel,
+			trend,
+		},
+		{
+			title: "Big Fire",
+			value: totals.fire.total,
+			href: "/reports/fire/big-fire",
+			caption: "Report Big Fire teratasi pada periode ini",
+		},
+		{
+			title: "Minor Surgery",
+			value: totals.surgery.minor,
+			href: "/reports/medical",
+			caption: "Operasi minor pada periode ini",
+		},
+		{
+			title: "Major Surgery",
+			value: totals.surgery.major,
+			href: "/reports/medical",
+			caption: "Operasi major pada periode ini",
+		},
+	];
+	const container: Variants = {
+		hidden: {},
+		show: { transition: { staggerChildren: reducedMotion ? 0 : 0.06 } },
+	};
+	const item: Variants = {
+		hidden: reducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 },
+		show: {
+			opacity: 1,
+			y: 0,
+			transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+		},
+	};
+	const chartEmpty = !(series === "fire"
+		? analytics.fire.total
+		: series === "surgery"
+			? analytics.surgery.total
+			: analytics.fire.total + analytics.surgery.total);
 	return (
 		<LocalizedView>
-			{
-				<>
-					<div className="flex justify-between gap-4 items-center">
-						<div>
-							<p className="label mb-2">YOUR DAILY OVERVIEW</p>
-							<h1>
-								{greeting},{" "}
-								<span data-no-translate>{profile.name.split(" ")[0]}</span>{" "}
-								<span className="text-xl">👋</span>
-							</h1>
-							<p className="muted text-xs mt-2">
-								Semua aktivitas tim, dalam satu workspace.
-							</p>
-						</div>
-						<span className="hidden md:flex items-center gap-2 muted text-xs">
-							<CalendarDays size={15} />
-							{mode === "demo"
-								? "8 Oktober 2026 · Data demo"
-								: new Date().toLocaleDateString("id-ID", {
-										timeZone: "Asia/Jakarta",
-										dateStyle: "long",
-									})}
-						</span>
+			<motion.div
+				className="dash"
+				variants={container}
+				initial="hidden"
+				animate="show">
+				<motion.div variants={item} className="dash-hero">
+					<div>
+						<p className="label mb-2">YOUR DAILY OVERVIEW</p>
+						<h1>
+							{greeting},{" "}
+							<span data-no-translate>{profile.name.split(" ")[0]}</span>{" "}
+							<span className="text-xl">👋</span>
+						</h1>
+						<p className="muted text-xs mt-2">
+							Semua aktivitas tim, dalam satu workspace.
+						</p>
 					</div>
+					{mode === "demo" && (
+						<span className="dash-chip">
+							<CalendarDays size={15} />8 Oktober 2026 · Data demo
+						</span>
+					)}
+				</motion.div>
+
+				<motion.div variants={item}>
 					{latest ? (
 						<Link href={`/announcements/${latest.id}`} className="announcement">
-							<span className="stat-icon bg-white">
+							<span className="stat-icon">
 								<Megaphone size={19} />
 							</span>
-							<span className="flex-1">
-								<span className="label !text-teal-700">
-									LATEST ANNOUNCEMENT
-								</span>
+							<span className="flex-1 min-w-0">
+								<span className="label">LATEST ANNOUNCEMENT</span>
 								<h3 className="mt-1">
 									<span data-no-translate>{latest.title}</span>
 								</h3>
-								<p className="muted text-xs mt-1">
+								<p className="muted text-xs mt-1 line-clamp-2">
 									{latest.subtitle || latest.body.slice(0, 150)}
 								</p>
 							</span>
-							<ChevronRight size={18} />
+							<span className="dash-arrow" aria-hidden>
+								<ChevronRight size={18} />
+							</span>
 						</Link>
 					) : (
 						<div className="announcement">
-							<Megaphone size={18} />
+							<span className="stat-icon">
+								<Megaphone size={18} />
+							</span>
 							<p className="muted text-xs">
 								Belum ada announcement yang dipublikasikan.
 							</p>
 						</div>
 					)}
-					<div className="grid-stats">
-						{[
-							{
-								title: "Big Fire",
-								value: totals.fire.total,
-								icon: Flame,
-								detail: "Report Big Fire teratasi pada periode ini",
-							},
-							{
-								title: "Minor Surgery",
-								value: totals.surgery.minor,
-								icon: Scissors,
-								detail: "Operasi minor pada periode ini",
-							},
-							{
-								title: "Major Surgery",
-								value: totals.surgery.major,
-								icon: HeartPulse,
-								detail: "Operasi major pada periode ini",
-							},
-						].map((s) => (
-							<div className="panel" key={s.title}>
-								<div className="flex justify-between items-center">
-									<p className="muted text-xs">{s.title}</p>
-									<span className="stat-icon">
-										<s.icon size={20} />
-									</span>
-								</div>
-								<div className="statnum mt-2">
-									{invalid ? "—" : s.value}
-									<span className="text-xs font-normal muted ml-2 tracking-normal">
-										cases
-									</span>
-								</div>
-								<p className="muted text-[11px] mt-2">{s.detail}</p>
+				</motion.div>
+
+				<div className="dash-kpis">
+					{kpis.map((kpi, index) => (
+						<motion.div
+							key={kpi.title}
+							variants={item}
+							whileHover={reducedMotion ? undefined : { y: -3 }}
+							className="kpi-card"
+							data-featured={index === 0 || undefined}>
+							<div className="kpi-head">
+								<p>{t(kpi.title)}</p>
+								<Link
+									href={kpi.href}
+									className="dash-arrow"
+									aria-label={`${t("Open")} ${t(kpi.title)}`}>
+									<ArrowUpRight size={18} />
+								</Link>
 							</div>
-						))}
-					</div>
-					<section className="panel">
-						<div className="chart-head">
+							<div className="kpi-value">
+								<strong>{invalid ? "—" : kpi.value}</strong>
+								<span>cases</span>
+							</div>
+							<p
+								className="kpi-caption"
+								data-trend={
+									kpi.trend ? (kpi.trend.up ? "up" : "down") : undefined
+								}>
+								{kpi.caption}
+							</p>
+						</motion.div>
+					))}
+				</div>
+
+				<div className="dash-grid">
+					<motion.section variants={item} className="panel dash-chart">
+						<div className="dash-card-head">
 							<div>
 								<h2>Report Overview</h2>
 								<p className="muted text-xs mt-1">
 									Keterlibatan Anda dalam tim Surgery dan Big Fire · WIB
 								</p>
 							</div>
-							<div className="filters">
-								{(
-									[
-										["all", "All time"],
-										["day", "Day"],
-										["week", "Week"],
-										["month", "Month"],
-										["year", "Year"],
-										["range", "Range"],
-									] as [Period, string][]
-								).map(([p, l]) => (
-									<button
-										key={p}
-										className={period === p ? "selected" : ""}
-										onClick={() => setPeriod(p)}
-										aria-pressed={period === p}>
-										{l}
-									</button>
-								))}
-							</div>
+							<ReportSelect
+								label="Periode"
+								value={period}
+								onChange={(value) => setPeriod((value || "week") as Period)}
+								items={periods.map(([value, label]) => ({
+									value,
+									label: t(label),
+								}))}
+								className="dash-period"
+							/>
 						</div>
-						<div className="date-controls mb-5">
-							<div className="filters">
-								{[
-									["all", "Surgery & Big Fire"],
-									["surgery", "Surgery"],
-									["fire", "Big Fire"],
-								].map(([value, label]) => (
-									<button
-										key={value}
-										className={series === value ? "selected" : ""}
-										aria-pressed={series === value}
-										onClick={() => setSeries(value)}>
-										{label}
-									</button>
-								))}
-							</div>{" "}
+						<div className="dash-toolbar">
+							<Tabs value={series} onValueChange={(v) => setSeries(String(v))}>
+								<TabsList className="dash-tabs" aria-label="Seri chart">
+									{[
+										["all", "Surgery & Big Fire"],
+										["surgery", "Surgery"],
+										["fire", "Big Fire"],
+									].map(([value, label]) => (
+										<TabsTrigger key={value} value={value}>
+											{label}
+										</TabsTrigger>
+									))}
+								</TabsList>
+							</Tabs>
 							{period !== "all" && period !== "range" && (
-								<>
-									<label
-										htmlFor="anchor"
-										className="muted !font-normal !text-xs">
-										Tanggal acuan
-									</label>
+								<label className="dash-date">
+									<span>Tanggal acuan</span>
 									<input
-										id="anchor"
 										type="date"
 										required
 										value={anchor}
@@ -333,24 +463,24 @@ export default function Dashboard() {
 											if (e.target.value) setAnchor(e.target.value);
 										}}
 									/>
-								</>
+								</label>
 							)}
 							{period === "range" && (
-								<>
+								<div className="dash-date">
 									<input
 										type="date"
 										aria-label="Surgery tanggal awal"
 										value={from}
 										onChange={(e) => setFrom(e.target.value)}
 									/>
-									<span className="muted">→</span>
+									<ArrowRight size={14} className="muted" />
 									<input
 										type="date"
 										aria-label="Surgery tanggal akhir"
 										value={to}
 										onChange={(e) => setTo(e.target.value)}
 									/>
-								</>
+								</div>
 							)}
 						</div>
 						{invalid ? (
@@ -358,111 +488,262 @@ export default function Dashboard() {
 								Pilih rentang tanggal yang valid, maksimal 366 hari.
 							</p>
 						) : (
-							<>
-								<div
-									className="h-[245px] w-full"
-									aria-label="Line chart Surgery dan Big Fire">
-									<ResponsiveContainer width="100%" height="100%">
-										<LineChart
-											data={analytics.points}
-											margin={{ top: 10, right: 12, left: -24, bottom: 0 }}>
-											<CartesianGrid
-												stroke="#edf1f5"
-												strokeDasharray="4 4"
-												vertical={false}
+							<div
+								className="h-[260px] w-full relative"
+								role="img"
+								aria-label="Bar chart Surgery dan Big Fire">
+								<ResponsiveContainer width="100%" height="100%">
+									<BarChart
+										data={analytics.points}
+										margin={{ top: 10, right: 8, left: -24, bottom: 0 }}
+										barCategoryGap="22%">
+										<CartesianGrid
+											stroke="var(--chart-grid)"
+											strokeDasharray="4 4"
+											vertical={false}
+										/>
+										<XAxis
+											dataKey="label"
+											tickLine={false}
+											axisLine={false}
+											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+											minTickGap={16}
+											dy={10}
+										/>
+										<YAxis
+											allowDecimals={false}
+											tickLine={false}
+											axisLine={false}
+											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+										/>
+										<Tooltip
+											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
+											wrapperClassName="chart-tooltip"
+										/>
+										{series !== "fire" && (
+											<Bar
+												dataKey="surgery"
+												name="Surgery"
+												stackId="cases"
+												fill={SURGERY_COLOR}
+												maxBarSize={52}
+												radius={series === "surgery" ? [8, 8, 8, 8] : [0, 0, 8, 8]}
 											/>
-											<XAxis
-												dataKey="label"
-												tickLine={false}
-												axisLine={false}
-												tick={{ fill: "#93a0af", fontSize: 10 }}
-												minTickGap={30}
-												interval={
-													period === "week" ||
-													period === "month" ||
-													period === "year"
-														? 0
-														: undefined
-												}
-												dy={12}
+										)}
+										{series !== "surgery" && (
+											<Bar
+												dataKey="bigFire"
+												name="Big Fire"
+												stackId="cases"
+												fill={FIRE_COLOR}
+												maxBarSize={52}
+												radius={[8, 8, series === "fire" ? 8 : 0, series === "fire" ? 8 : 0]}
 											/>
-											<YAxis
-												allowDecimals={false}
-												tickLine={false}
-												axisLine={false}
-												tick={{ fill: "#93a0af", fontSize: 10 }}
-											/>
-											<Tooltip
-												contentStyle={{
-													border: "1px solid #e5ebef",
-													borderRadius: 12,
-													fontSize: 12,
-													color: "#203349",
-													background: "#fff",
-												}}
-											/>
-											{series !== "fire" && (
-												<Line
-													type="monotone"
-													dataKey="surgery"
-													name="Surgery"
-													stroke="#11958d"
-													strokeWidth={3}
-													dot={
-														analytics.points.length <= 12
-															? { r: 4, fill: "#fff", strokeWidth: 2 }
-															: false
-													}
-													activeDot={{ r: 6 }}
-												/>
-											)}
-											{series !== "surgery" && (
-												<Line
-													type="monotone"
-													dataKey="bigFire"
-													name="Big Fire"
-													stroke="#ed7c35"
-													strokeWidth={3}
-													dot={
-														analytics.points.length <= 12
-															? { r: 4, fill: "#fff", strokeWidth: 2 }
-															: false
-													}
-													activeDot={{ r: 6 }}
-												/>
-											)}
-										</LineChart>
-									</ResponsiveContainer>
-								</div>
-								{!(series === "fire"
-									? analytics.fire.total
-									: series === "surgery"
-										? analytics.surgery.total
-										: analytics.fire.total + analytics.surgery.total) && (
-									<p className="text-center muted text-xs mt-3">
+										)}
+									</BarChart>
+								</ResponsiveContainer>
+								{chartEmpty && (
+									<p className="dash-chart-empty muted text-xs">
 										Tidak ada report pada periode ini.
 									</p>
 								)}
-							</>
+							</div>
 						)}
-						<div className="flex gap-2 items-center justify-center mt-5 text-[11px] muted">
+						<div className="dash-legend">
 							{series !== "fire" && (
-								<>
-									<span className="w-2 h-2 rounded-full bg-teal-600" />
+								<span>
+									<i style={{ background: SURGERY_COLOR }} />
 									Surgery
-								</>
+								</span>
 							)}
 							{series !== "surgery" && (
-								<>
-									<span className="w-2 h-2 rounded-full bg-orange-500" />
+								<span>
+									<i style={{ background: FIRE_COLOR }} />
 									Big Fire
-								</>
-							)}{" "}
-							· Satu report dihitung sekali
+								</span>
+							)}
+							<span className="muted">· Satu report dihitung sekali</span>
 						</div>
-					</section>
+					</motion.section>
+
+					<motion.aside variants={item} className="panel dash-calendar">
+						{mounted ? (
+						<Calendar
+							mode="single"
+							selected={day}
+							onSelect={setDay}
+							month={month}
+							onMonthChange={setMonth}
+							modifiers={{ booked }}
+							modifiersClassNames={{ booked: "day-booked" }}
+							className="dash-calendar-picker"
+						/>
+						) : (
+							<Skeleton className="dash-calendar-skeleton" />
+						)}
+						<div className="dash-agenda-head">
+							<h3>
+								{day
+									? day.toLocaleDateString(locale, {
+											day: "numeric",
+											month: "long",
+										})
+									: t("Upcoming")}
+							</h3>
+							{day && (
+								<Button
+									variant="ghost"
+									size="xs"
+									onClick={() => setDay(undefined)}>
+									{t("Reset")}
+								</Button>
+							)}
+						</div>
+						<ul className="dash-agenda">
+							{agenda.map((a) => (
+								<li key={a.id}>
+									<Link href={`/consultations/${a.id}`}>
+										<span className="dash-agenda-avatar" aria-hidden>
+											{initials(a.name)}
+										</span>
+										<span className="min-w-0 flex-1">
+											<b data-no-translate>{a.name}</b>
+											<small data-no-translate>{a.complaint}</small>
+										</span>
+										<span className="dash-agenda-meta">
+											<StatusBadge status={a.status} />
+											<small>{formatDate(a.date)}</small>
+										</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+						{!agenda.length && (
+							<p className="empty !py-6">Tidak ada janji temu pada tanggal ini.</p>
+						)}
+					</motion.aside>
+
+					<motion.section variants={item} className="panel dash-appointments">
+						<div className="dash-card-head">
+							<div>
+								<h2>Kasus & janji temu terbaru</h2>
+								<p className="muted text-xs mt-1">
+									Kelola konsultasi dan pantau jadwal pasien.
+								</p>
+							</div>
+							<Button asChild variant="ghost" size="sm" className="dash-see-all">
+								<Link href="/consultations">
+									{t("See all")} <ArrowUpRight size={14} />
+								</Link>
+							</Button>
+						</div>
+						<div className="dash-toolbar">
+							<div className="dash-date">
+								<input
+									aria-label="Janji temu tanggal awal"
+									type="date"
+									value={tableFrom}
+									onChange={(e) => setTableFrom(e.target.value)}
+								/>
+								<ArrowRight size={14} className="muted" />
+								<input
+									aria-label="Janji temu tanggal akhir"
+									type="date"
+									value={tableTo}
+									onChange={(e) => setTableTo(e.target.value)}
+								/>
+							</div>
+							<ReportSelect
+								label="Urutkan janji temu"
+								value={sort}
+								onChange={(value) => setSort(value || "newest")}
+								items={sorts.map(([value, label]) => ({ value, label }))}
+								className="dash-sort-select"
+							/>
+						</div>
+						<div className="overflow-x-auto">
+							<table className="data-table dash-table">
+								<thead>
+									<tr>
+										<th>Pasien / Kasus</th>
+										<th>Dokter tujuan</th>
+										<th
+											aria-sort={
+												sort === "soon"
+													? "ascending"
+													: sort === "late"
+														? "descending"
+														: "none"
+											}>
+											<button
+												className="dashboard-sort"
+												onClick={() => setSort(sort === "soon" ? "late" : "soon")}>
+												Jadwal{" "}
+												{sort === "soon" ? "↑" : sort === "late" ? "↓" : "↕"}
+											</button>
+										</th>
+										<th
+											aria-sort={
+												sort === "statusAsc"
+													? "ascending"
+													: sort === "statusDesc"
+														? "descending"
+														: "none"
+											}>
+											<button
+												className="dashboard-sort"
+												onClick={() =>
+													setSort(
+														sort === "statusAsc" ? "statusDesc" : "statusAsc",
+													)
+												}>
+												Status{" "}
+												{sort === "statusAsc"
+													? "↑"
+													: sort === "statusDesc"
+														? "↓"
+														: "↕"}
+											</button>
+										</th>
+										<th />
+									</tr>
+								</thead>
+								<tbody>
+									{rows.map((a) => (
+										<tr key={a.id}>
+											<td>
+												<b>
+													<span data-no-translate>{a.name}</span>
+												</b>
+												<small>
+													<span data-no-translate>{a.complaint}</span>
+												</small>
+											</td>
+											<td>{a.doctor}</td>
+											<td>{formatDate(a.date)}</td>
+											<td>
+												<StatusBadge status={a.status} />
+											</td>
+											<td>
+												<Link
+													className="dash-row-link"
+													aria-label={`Buka consultation ${a.name}`}
+													href={`/consultations/${a.id}`}>
+													<ArrowUpRight size={15} />
+												</Link>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+						{!rows.length && (
+							<p className="empty">Tidak ada janji temu pada rentang ini.</p>
+						)}
+					</motion.section>
+
 					{canSeeReportPerformance(profile.position) && performance && (
-						<section className="panel mt-6">
+						<motion.section variants={item} className="panel dash-performance">
 							<div>
 								<h2>Member Performance</h2>
 								<p className="muted text-xs">
@@ -515,17 +796,33 @@ export default function Dashboard() {
 								aria-label={t("Member Performance")}>
 								<ResponsiveContainer width="100%" height="100%">
 									<BarChart data={performanceBars}>
-										<CartesianGrid strokeDasharray="3 3" vertical={false} />
-										<XAxis dataKey="label" tick={{ fontSize: 11 }} />
-										<YAxis allowDecimals={false} width={34} />
+										<CartesianGrid
+											stroke="var(--chart-grid)"
+											strokeDasharray="4 4"
+											vertical={false}
+										/>
+										<XAxis
+											dataKey="label"
+											tickLine={false}
+											axisLine={false}
+											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+										/>
+										<YAxis
+											allowDecimals={false}
+											width={34}
+											tickLine={false}
+											axisLine={false}
+											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+										/>
 										<Tooltip
-											contentStyle={{ background: "#fff", color: "#203349" }}
+											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
+											wrapperClassName="chart-tooltip"
 										/>
 										<Bar
 											dataKey="count"
 											name={t("Reports")}
 											maxBarSize={72}
-											radius={[6, 6, 0, 0]}>
+											radius={[8, 8, 8, 8]}>
 											{performanceBars.map((bar) => (
 												<Cell key={bar.label} fill={bar.color} />
 											))}
@@ -533,176 +830,21 @@ export default function Dashboard() {
 									</BarChart>
 								</ResponsiveContainer>
 							</div>
-							<ul className="flex flex-wrap justify-center gap-4 text-xs muted">
+							<ul className="dash-legend">
 								{performanceBars.map((bar) => (
 									<li key={bar.label}>
+										<i style={{ background: bar.color }} />
 										{bar.label}: {bar.count}
 									</li>
 								))}
 							</ul>
-						</section>
+						</motion.section>
 					)}
-					<section className="panel mt-6">
-						<div className="flex justify-between gap-3 items-center mb-5">
-							<div>
-								<h2>Kasus & janji temu terbaru</h2>
-								<p className="muted text-xs mt-1">
-									Kelola konsultasi dan pantau jadwal pasien.
-								</p>
-							</div>
-							<Link
-								href="/consultations"
-								className="text-xs text-teal-700 flex items-center gap-1">
-								Lihat semua <ArrowUpRight size={14} />
-							</Link>
-						</div>
-						<div className="date-controls mb-5">
-							<input
-								aria-label="Janji temu tanggal awal"
-								type="date"
-								value={tableFrom}
-								onChange={(e) => {
-									setTableFrom(e.target.value);
-								}}
-							/>
-							<span className="muted">→</span>
-							<input
-								aria-label="Janji temu tanggal akhir"
-								type="date"
-								value={tableTo}
-								onChange={(e) => {
-									setTableTo(e.target.value);
-								}}
-							/>
-							<select
-								aria-label="Urutkan janji temu"
-								className="ml-auto"
-								value={sort}
-								onChange={(e) => {
-									setSort(e.target.value);
-								}}>
-								{[
-									["newest", "Terbaru dibuat"],
-									["oldest", "Terlama dibuat"],
-									["soon", "Jadwal terdekat"],
-									["late", "Jadwal terjauh"],
-									["az", "Nama A–Z"],
-									["za", "Nama Z–A"],
-									["statusAsc", "Status A–Z"],
-									["statusDesc", "Status Z–A"],
-								].map(([v, l]) => (
-									<option key={v} value={v}>
-										{l}
-									</option>
-								))}
-							</select>
-						</div>
-						<div className="overflow-x-auto">
-							<table className="data-table">
-								<thead>
-									<tr>
-										<th>Pasien / Kasus</th>
-										<th>Dokter tujuan</th>
-										<th
-											aria-sort={
-												sort === "soon"
-													? "ascending"
-													: sort === "late"
-														? "descending"
-														: "none"
-											}>
-											<button
-												className="dashboard-sort"
-												onClick={() => {
-													setSort(sort === "soon" ? "late" : "soon");
-												}}>
-												Jadwal{" "}
-												{sort === "soon" ? "↑" : sort === "late" ? "↓" : "↕"}
-											</button>
-										</th>
-										<th
-											aria-sort={
-												sort === "statusAsc"
-													? "ascending"
-													: sort === "statusDesc"
-														? "descending"
-														: "none"
-											}>
-											<button
-												className="dashboard-sort"
-												onClick={() => {
-													setSort(
-														sort === "statusAsc" ? "statusDesc" : "statusAsc",
-													);
-												}}>
-												Status{" "}
-												{sort === "statusAsc"
-													? "↑"
-													: sort === "statusDesc"
-														? "↓"
-														: "↕"}
-											</button>
-										</th>
-										<th />
-									</tr>
-								</thead>
-								<tbody>
-									{rows.map((a) => (
-										<tr key={a.id}>
-											<td>
-												<b>
-													<span data-no-translate>{a.name}</span>
-												</b>
-												<small>
-													<span data-no-translate>{a.complaint}</span>
-												</small>
-											</td>
-											<td>{a.doctor}</td>
-											<td>
-												{new Date(`${a.date}T00:00:00Z`).toLocaleDateString(
-													"id-ID",
-													{
-														day: "numeric",
-														month: "short",
-														year: "numeric",
-														timeZone: "UTC",
-													},
-												)}
-											</td>
-											<td>
-												<span
-													className="badge"
-													style={
-														a.status === "Pending"
-															? { background: "#fff6e6", color: "#b88739" }
-															: a.status === "Canceled"
-																? { background: "#fee2e2", color: "#b42335" }
-																: { background: "#dcfce7", color: "#16834c" }
-													}>
-													{a.status}
-												</span>
-											</td>
-											<td>
-												<Link
-													aria-label={`Buka consultation ${a.name}`}
-													href={`/consultations/${a.id}`}>
-													<ArrowUpRight size={15} />
-												</Link>
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-						{!rows.length && (
-							<p className="empty">Tidak ada janji temu pada rentang ini.</p>
-						)}
-					</section>
-					<p className="muted text-[10px] text-center mt-6">
-						SAHD Operations Portal · Executive Roleplay
-					</p>
-				</>
-			}
+				</div>
+				<p className="muted text-[10px] text-center mt-6">
+					SAHD Operations Portal · Executive Roleplay
+				</p>
+			</motion.div>
 		</LocalizedView>
 	);
 }
