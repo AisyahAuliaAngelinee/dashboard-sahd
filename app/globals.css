@@ -301,3 +301,17 @@ body:has(.civilian-form-dialog) [data-slot=dialog-overlay]{position:fixed;inset:
 .civilian-form-dialog.public-consultation{border:1px solid var(--line,#dfe7ee);box-shadow:0 20px 80px #10203040}
 .civilian-form-dialog [data-slot=dialog-close] .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .consultation-closed{padding:16px;border:1px solid var(--border,#d7e0e4);background:var(--card,#f1f6f7);border-radius:12px;color:inherit}.consultation-closed p{font-size:13px;line-height:1.6;margin:8px 0}.consultation-closed small,.consultation-connection{font-size:12px;opacity:.75}
+
+/* Scrollbars are hidden everywhere; every area still scrolls with wheel, touch, keyboard and trackpad. */
+*,
+*::before,
+*::after {
+	scrollbar-width: none !important;
+	-ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+*::-webkit-scrollbar {
+	display: none !important;
+	width: 0 !important;
+	height: 0 !important;
+}

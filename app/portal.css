@@ -8583,3 +8583,79 @@ html[data-sahd-theme="dark"] .portal .report-preview-layout .report-rich-editor 
 	.portal .account-hero > .account-edit { position: absolute; top: 16px; right: 16px; }
 	.portal .account-card-head:has(> .account-edit) { flex-wrap: nowrap; align-items: center; }
 }
+
+/* Account Settings without cards: plain sections separated by rules, the menu column stays. */
+.portal .account-settings { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.portal .account-card { padding: 22px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.portal .account-content > .account-card:last-child { border-bottom: 0; }
+.portal .account-content-title { padding-bottom: 6px; }
+.portal .account-hero { padding-top: 8px; }
+.portal .account-nav { top: calc(110px + var(--demo-preview-height, 0px)); }
+.portal .account-card .workspace-members-scroll { margin: 0; }
+@media (max-width: 560px) {
+	.portal .account-card { padding: 18px 0; }
+	.portal .account-hero > .account-edit { top: 8px; right: 0; }
+}
+
+/* Plastic Surgery form: vitals heading with random fill, New Player toggle, note points. */
+.portal .plastic-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); }
+.portal .plastic-section-head h3 { margin: 0 0 2px; font-family: Manrope, sans-serif; font-size: 15px; font-weight: 650; color: var(--ink); }
+.portal .plastic-section-head [data-slot="button"] { gap: 8px; border-radius: 999px; }
+.portal .plastic-toggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; }
+.portal .plastic-toggle-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 12%, var(--card-strong)); color: var(--primary); flex-shrink: 0; }
+.portal .plastic-toggle-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.portal .plastic-toggle-text b { font-size: 13px; color: var(--ink); }
+.portal .plastic-toggle-text small { font-size: 11.5px; }
+.portal .plastic-notes { display: grid; gap: 10px; }
+.portal .plastic-note-point { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; overflow: hidden; }
+.portal .plastic-note-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+.portal .plastic-note-point > label,
+.portal .plastic-note-point .plastic-note-label { min-width: 74px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.portal .plastic-note-point > input { flex: 1; min-width: 0; }
+.portal .plastic-note-point > #plastic-insurance { flex: 0 0 72px; text-align: center; }
+.portal .plastic-note-point .report-payment-toggle { margin: 0; }
+.portal .plastic-method { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.portal .plastic-method button { padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.portal .plastic-method button[aria-pressed="true"] { background: var(--featured); color: var(--featured-foreground); }
+.portal .plastic-add-note { justify-self: start; gap: 6px; color: var(--primary); }
+
+/* Attachment gallery: thumbnails that open the fullscreen viewer. */
+.portal .attachment-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.portal .attachment-tile { position: relative; display: grid; margin: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--card-strong); overflow: hidden; }
+.portal .attachment-thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: var(--card); color: var(--muted-ink); cursor: zoom-in; overflow: hidden; }
+.portal .attachment-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+.portal .attachment-thumb:hover img { transform: scale(1.05); }
+.portal .attachment-zoom { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1c2e40cc; color: #fff; opacity: 0; transition: opacity 0.2s; }
+.portal .attachment-thumb:hover .attachment-zoom,
+.portal .attachment-thumb:focus-visible .attachment-zoom { opacity: 1; }
+.portal video.attachment-thumb { cursor: default; object-fit: cover; background: #0f1823; }
+.portal .attachment-file { gap: 6px; cursor: pointer; text-decoration: none; }
+.portal .attachment-file span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
+.portal .attachment-tile figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; padding: 8px 10px; }
+.portal .attachment-name { font-size: 12px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal .attachment-meta { grid-column: 1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-ink); }
+.portal .attachment-remove { grid-column: 2; grid-row: 1 / span 2; }
+
+/* Viewer.js fullscreen gallery in the portal palette. */
+.sahd-viewer.viewer-backdrop { background-color: rgb(15 24 35 / 0.92); }
+.sahd-viewer .viewer-title { color: #e6eef5; font: 500 13px "DM Sans", sans-serif; opacity: 1; }
+.sahd-viewer .viewer-toolbar > ul > li { background-color: rgb(255 255 255 / 0.12); }
+.sahd-viewer .viewer-toolbar > ul > li:hover { background-color: #135d97; }
+.sahd-viewer .viewer-navbar { background-color: rgb(15 24 35 / 0.7); }
+.sahd-viewer .viewer-button { background-color: rgb(255 255 255 / 0.12); }
+.sahd-viewer .viewer-button:hover { background-color: #135d97; }
+.portal .plastic-note-point { padding: 3px; margin: -3px; }
+@media (max-width: 560px) {
+	.portal .account-hero { flex-wrap: nowrap; align-items: flex-start; }
+	.portal .account-hero-avatar .avatar { width: 60px !important; height: 60px !important; font-size: 18px; }
+	.portal .account-hero-text { padding-right: 76px; }
+	.portal .account-hero-text strong { font-size: 17px; }
+}
+
+/* Scrollbars stay hidden in the portal too (see globals.css); areas keep scrolling. */
+html:has(.portal)::-webkit-scrollbar,
+.portal ::-webkit-scrollbar,
+[data-slot="dialog-content"]::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+.portal *,
+html:has(.portal),
+[data-slot="dialog-content"] { scrollbar-width: none !important; }

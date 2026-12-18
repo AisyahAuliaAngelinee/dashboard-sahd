@@ -3,13 +3,13 @@
 // and every action (edit, delete, restore, chat) can be tried without a database.
 import { reportText, sections, type MedicalDraft } from './medical-report';
 import { fireReportText, fireTitle, type FireDraft, type FireReport } from './fire-report';
-import { plasticText, type PlasticDraft } from './plastic-report';
+import { plasticText, randomPlasticVitals, type PlasticDraft } from './plastic-report';
 import { documentText, type AnnouncementRow, type RichNode } from './announcement';
 import type { SavedReport } from './report-list';
 import type { ConsentRow } from './consent-list';
 import type { Profile } from './portal-data';
 
-export const DEMO_SEED_VERSION = 'sahd-demo-seed-v2';
+export const DEMO_SEED_VERSION = 'sahd-demo-seed-v3';
 /** Today in WIB. Demo records are dated relative to the day they are first seeded. */
 export const demoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -170,6 +170,18 @@ function fireReports(profile: Profile, members: Profile[]): (FireReport & { purg
 	});
 }
 
+/** Illustrative before/after images for the demo gallery (drawn SVG, not real photos). */
+function demoPhotos(name: string, seed: number) {
+	const photo = (label: string, hue: number) => {
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 45% 88%)"/><stop offset="1" stop-color="hsl(${hue + 30} 40% 72%)"/></linearGradient></defs><rect width="1200" height="900" fill="url(#g)"/><ellipse cx="600" cy="420" rx="210" ry="270" fill="hsl(${hue} 35% 80%)" stroke="#1c2e40" stroke-opacity=".25" stroke-width="6"/><path d="M520 380q80 -40 160 0M520 500q80 50 160 0" stroke="#1c2e40" stroke-opacity=".35" stroke-width="10" fill="none" stroke-linecap="round"/><text x="60" y="110" font-family="Arial" font-size="56" font-weight="700" fill="#1c2e40">${label}</text><text x="60" y="170" font-family="Arial" font-size="30" fill="#1c2e40" fill-opacity=".7">${name} · ilustrasi demo</text></svg>`;
+		return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+	};
+	return [
+		{ id: `demo-photo-${seed}-before`, kind: 'image' as const, name: `Before — ${name}.png`, url: photo('BEFORE', 200 + seed * 25), size: 182000 },
+		{ id: `demo-photo-${seed}-after`, kind: 'image' as const, name: `After — ${name}.png`, url: photo('AFTER', 150 + seed * 25), size: 176000 },
+	];
+}
+
 function plasticReports(profile: Profile) {
 	const rows = [
 		['Chloe Park', 'Rhinoplasty pasca fraktur nasal', 'Tidak ada alergi obat'],
@@ -197,12 +209,16 @@ function plasticReports(profile: Profile) {
 		const created = at(days[i], 11 + (i % 8), 20);
 		const draft: PlasticDraft = {
 			name, dob: `${pad(1 + (i * 5) % 28)}/${pad(1 + i % 12)}/${1980 + i * 2}`, phone: `555-${2100 + i * 41}`, sex: i % 2 ? 'Male' : 'Female',
-			bloodType: ['A', 'B', 'O', 'AB', 'O'][i % 5], job: ['Model', 'Chef', 'Aktris', 'Atlet', 'Guru'][i % 5],
-			bp: '120/80', hr: '80', rr: '18', temperature: '36.7', spo2: '99', gcs: '15',
-			condition, reasons, note: '3 Days insurance', author: profile.name,
-			paymentStatus: i % 2 ? 'unpaid' : 'paid', attachments: [],
+			job: ['Model', 'Chef', 'Aktris', 'Atlet', 'Guru'][i % 5],
+			...randomPlasticVitals(random(101 + i)),
+			condition, reasons, note: '', author: profile.name,
+			paymentStatus: i % 2 ? 'unpaid' : 'paid', paymentMethod: i % 4 === 0 ? 'bank' : 'cash',
+			newPlayer: i % 3 === 0, insuranceDays: String(1 + (i % 3)),
+			notes: i % 4 === 1 ? ['Kontrol ulang 7 hari setelah tindakan'] : [],
+			// The first reports carry before/after photos so the attachment gallery has something to open.
+			attachments: i < 3 ? demoPhotos(name, i) : [],
 		};
-		return { id: `demo-plastic-${i + 1}`, title: `Plastic Surgery — ${name}`, draft, created_at: created, created_by: profile.id, created_by_name: profile.name, report_text: plasticText(draft) };
+		return { id: `demo-plastic-v3-${i + 1}`, title: `Plastic Surgery — ${name}`, draft, created_at: created, created_by: profile.id, created_by_name: profile.name, report_text: plasticText(draft) };
 	});
 }
 
@@ -289,19 +305,20 @@ export function demoMessages(id: string, patient: string, doctor: string): DemoM
  * (the visitor may have edited them); only records whose id is missing are added. Returns true when anything was written. */
 export function seedDemoData(profile: Profile, members: Profile[], store: Storage = localStorage) {
 	if (store.getItem(DEMO_SEED_VERSION)) return false;
-	const fill = (key: string, rows: { id: string }[]) => {
+	const fill = (key: string, rows: { id: string }[], replaced?: RegExp) => {
 		let current: { id?: string }[] = [];
 		try {
 			const parsed = JSON.parse(store.getItem(key) || '[]');
-			if (Array.isArray(parsed)) current = parsed;
+			// Rows from an older seed version are swapped for their current version.
+			if (Array.isArray(parsed)) current = replaced ? parsed.filter(row => !replaced.test(String(row?.id))) : parsed;
 		} catch {}
 		const known = new Set(current.map(row => row?.id));
 		const missing = rows.filter(row => !known.has(row.id));
-		if (missing.length) store.setItem(key, JSON.stringify([...current, ...missing]));
+		if (missing.length || replaced) store.setItem(key, JSON.stringify([...current, ...missing]));
 	};
 	fill('sahd-demo-reports', medicalReports(profile, members));
 	fill('sahd-demo-fire-reports', fireReports(profile, members));
-	fill('sahd-demo-plastic-reports', plasticReports(profile));
+	fill('sahd-demo-plastic-reports', plasticReports(profile), /^demo-plastic-\d+$/);
 	fill(`sahd-consents:${profile.id}`, consents(profile));
 	fill('sahd-demo-announcements', announcements(profile));
 	store.setItem(DEMO_SEED_VERSION, new Date().toISOString());
