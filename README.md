@@ -153,7 +153,9 @@ Announcement dan Trash tersedia di `/announcements` dan `/trash`. Untuk mengakti
 
 Preview Surgery, Big Fire, Plastic Surgery, dan draft template mempertahankan lebar dokumen desktop (960 px). Patient Consent menggunakan lebar 794 px, termasuk halaman consent yang dibagikan. Pada layar kecil, geser area dokumen secara horizontal. Tombol **Fullscreen preview** membuka dialog memenuhi viewport, dengan scroll serta tombol tutup. Fullscreen memakai dialog sehingga tetap dapat digunakan pada browser mobile tanpa dukungan Fullscreen API. Perubahan teks di preview Surgery tetap tersinkron dengan draft.
 
-Login tetap menggunakan Discord OAuth melalui browser. Login langsung memakai sesi aplikasi Discord belum tersedia pada portal web ini. Dukungan native membutuhkan aplikasi Android/iOS, Discord Social SDK, dan callback aplikasi sesuai [panduan Discord](https://github.com/discord/discord-api-docs/blob/main/developers/discord-social-sdk/development-guides/account-linking-on-mobile.mdx). Tidak ada perubahan provider atau redirect produksi untuk fitur preview.
+Tombol **Open in new tab** di preview Surgery, Big Fire, dan Plastic Surgery membuka `/report-view`, yang merender PDF report halaman per halaman. Isi report diserahkan melalui `localStorage` browser ini (tidak dikirim ke server) dan dihapus otomatis setelah 24 jam.
+
+Login di HP mencoba membuka aplikasi Discord; lihat [Login Discord di HP](#login-discord-di-hp). Tidak ada perubahan provider atau redirect produksi untuk fitur preview.
 
 ## Konsultasi civilian tanpa login
 
@@ -191,7 +193,7 @@ Every real login must pass Discord server membership verification. Patient is de
 
 The OAuth callback registers a verified database session using the server-only service key. New portal profiles are created only after verification; an OAuth attempt can still leave a Supabase Auth record, which does not grant portal membership. Direct database access also requires a verified session. Removed members are not reactivated. Existing profiles are preserved, and role changes are checked at the next login (sessions last at most seven days).
 
-Website OAuth remains in the same browser. Forcing authorization into the installed Discord app is not supported reliably for this flow; Discord Social SDK app-to-app linking requires a native application. No unsupported `discord://` redirects are used.
+Desktop OAuth stays in the same browser. On phones, the login page tries the installed Discord app first; see [Login Discord di HP](#login-discord-di-hp).
 
 
 Discord assignments synchronized on successful login by migration 038:
@@ -206,6 +208,14 @@ Discord assignments synchronized on successful login by migration 038:
 | Doctor - Attending | `1338833106983194636` | Doctor Attending position |
 
 Mapped positions are authoritative: losing a mapped Discord role removes its corresponding website position at next login. Unmapped positions/specialties are preserved only when valid for the resulting division. No mapped division leaves the member unassigned (Trainee). Having both mapped division roles rejects login with an actionable error. Teams, display names, badge numbers, and Admin/Superadmin access are unchanged. Changes are recorded in assignment audit and `profiles.discord_synced_at`. Offline members are not synchronized until they sign in; bulk or continuous sync requires a server bot and appropriate permissions.
+
+### Login Discord di HP
+
+- Di Android dan iPhone/iPad, halaman login menyiapkan alamat otorisasi sebelum tombol ditekan. `/api/auth/discord-app` hanya menerima URL authorize Supabase milik proyek ini, lalu mengembalikan URL `discord.com/oauth2/authorize` tujuannya.
+- Android membuka `intent://…;scheme=discord;package=com.discord` dengan fallback ke URL https Discord. iPhone membuka `discord://`; jika aplikasi tidak mengambil alih dalam 2,5 detik, halaman beralih ke URL https di browser.
+- Skema `discord://-/oauth2/authorize` **tidak didokumentasikan Discord** dan dapat berubah sewaktu-waktu. URL https selalu disimpan sebagai fallback, dan desktop tidak terpengaruh.
+- **Risiko yang diketahui:** verifier PKCE tersimpan sebagai cookie di browser yang memulai login. Jika setelah otorisasi aplikasi Discord membuka callback di browser lain atau di in-app browser, penukaran kode gagal dan pengguna kembali ke `/login?error=callback`. Pengguna dapat mengulang login; jika gagal berulang, login dari browser desktop atau browser bawaan HP.
+- Alamat disiapkan ulang setiap 8 menit dan berhenti setelah login dimulai, sehingga verifier tidak tertimpa. Uji di perangkat Android dan iPhone nyata sebelum rilis.
 
 ### Popup consultation and Messaging (migration 039)
 
