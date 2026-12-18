@@ -7,6 +7,7 @@ import {
 } from "@supabase/supabase-js";
 import { useOptionalPreferences } from "./preferences";
 import { SendHorizontal } from "lucide-react";
+import {ChatSkeleton} from "@/components/portal/skeleton-handoff";
 type Message = {
   id: string;
   body: string;
@@ -257,7 +258,7 @@ export default function ConsultationChat({
         }}
       >
         {loading && !messages.length ? (
-          <p>{t("Loading messages…", "Memuat pesan…")}</p>
+          <ChatSkeleton />
         ) : (
           !messages.length && <p>{t("No messages yet.", "Belum ada pesan.")}</p>
         )}
@@ -330,6 +331,7 @@ export default function ConsultationChat({
             {t("Message", "Pesan")}
             <textarea
               aria-label={t("Message", "Pesan")}
+              placeholder={t("Type a message…", "Tulis pesan…")}
               required
               maxLength={2000}
               rows={3}
@@ -337,11 +339,17 @@ export default function ConsultationChat({
               onChange={(e) => setBody(e.target.value)}
             />
           </label>
-          <button disabled={busy || !body.trim()}>
+          <button
+            className="consultation-send"
+            disabled={busy || !body.trim()}
+            title={t("Send message", "Kirim pesan")}
+          >
             <SendHorizontal size={16} aria-hidden="true" />
-            {busy
-              ? t("Sending…", "Mengirim…")
-              : t("Send message", "Kirim pesan")}
+            <span className="consultation-send-label">
+              {busy
+                ? t("Sending…", "Mengirim…")
+                : t("Send message", "Kirim pesan")}
+            </span>
           </button>
         </form>
       )}

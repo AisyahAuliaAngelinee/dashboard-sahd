@@ -25,12 +25,16 @@ export function randomPlasticVitals(random:()=>number=Math.random):Pick<PlasticD
 }
 
 /** Note points in output order: insurance, payment, then the extra points. */
+/** Payment shown for a plastic report: new players are treated for free. */
+export const NEW_CITIZEN_PAYMENT='FREE - New Citizens';
+export function plasticPaymentLabel(d:Pick<PlasticDraft,'newPlayer'|'paymentStatus'|'paymentMethod'>){if(d.newPlayer)return NEW_CITIZEN_PAYMENT;return d.paymentStatus==='paid'?`Paid${d.paymentMethod?` (${d.paymentMethod==='bank'?'Bank':'Cash'})`:''}`:'Unpaid'}
+/** Payment key for badges, sorting and filters: free | paid | unpaid. */
+export function plasticPaymentKey(d:Pick<PlasticDraft,'newPlayer'|'paymentStatus'>){return d.newPlayer?'free':d.paymentStatus||'unpaid'}
 export function plasticNotePoints(d:PlasticDraft){
  const points:string[]=[];
  if(d.insuranceDays===undefined){points.push(...d.note.split('\n').map(v=>v.trim()).filter(Boolean))}
  else if(d.insuranceDays.trim())points.push(`Insurance ${d.insuranceDays.trim()} ${d.insuranceDays.trim()==='1'?'Day':'Days'}`);
- const paid=d.paymentStatus==='paid';
- points.push(paid?`Paid${d.paymentMethod?` (${d.paymentMethod==='bank'?'Bank':'Cash'})`:''}`:'Unpaid');
+ points.push(plasticPaymentLabel(d));
  points.push(...(d.notes||[]).map(v=>v.trim()).filter(Boolean));
  return points;
 }

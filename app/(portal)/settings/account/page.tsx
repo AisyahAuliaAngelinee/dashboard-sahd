@@ -8,8 +8,9 @@ import {LocalizedView} from '@/components/portal/localized-view';
 
 import {usePreferences} from '@/components/portal/preferences';
 import {sortMembers,assignmentValue,accountAccess,canManageMembers,type MemberSortKey} from '@/lib/member-directory';
-import {useState} from 'react';
-import {Upload,ShieldCheck,ArrowUpDown,UserRound,Bell,Compass,Users,Pencil,X,Check} from 'lucide-react';
+import {useRef,useState} from 'react';
+import {useViewportFill} from '@/components/portal/use-viewport-fill';
+import {Upload,ShieldCheck,ArrowUpDown,UserRound,Bell,Compass,Users,Pencil,X,Check,Settings} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
 import {Switch} from '@/components/ui/switch';
@@ -17,6 +18,8 @@ import {usePortal,Avatar} from '@/components/portal/provider';
 
 export default function SettingsPage(){
  const {t}=usePreferences();
+ const fill=useRef<HTMLDivElement>(null);
+ useViewportFill(fill);
  const {profile,members,saveProfile,mode,uploadAvatar}=usePortal();
  const [busy,setBusy]=useState(false);
  const [editing,setEditing]=useState(false);
@@ -36,13 +39,17 @@ export default function SettingsPage(){
   <p className="label mb-2">{t('Your Workspace Profile')}</p>
   <h1>{t('Account Settings')}</h1>
   <p className="muted text-xs mt-2 mb-6">{t('Manage your profile, preferences, and member directory.')}</p>
-  <Tabs defaultValue="profile" orientation="vertical" className="account-settings">
+  <Tabs ref={fill} defaultValue="profile" orientation="vertical" className="account-settings">
+   <aside className="account-nav-pane">
+   <div className="account-nav-title"><Settings size={18}/>{t('Settings')}</div>
+   <p className="account-nav-label">{t('Account')}</p>
    <TabsList variant="line" className="account-nav">
     <TabsTrigger value="profile"><UserRound size={16}/>{t('My Profile')}</TabsTrigger>
     <TabsTrigger value="notifications"><Bell size={16}/>{t('Notifications')}</TabsTrigger>
     <TabsTrigger value="tutorial"><Compass size={16}/>{t('Website Tutorial')}</TabsTrigger>
     <TabsTrigger value="members"><Users size={16}/>{t('Members')}</TabsTrigger>
    </TabsList>
+   </aside>
 
    <TabsContent value="profile" className="account-content">
     <h2 className="account-content-title">{t('My Profile')}</h2>

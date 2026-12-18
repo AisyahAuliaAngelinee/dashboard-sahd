@@ -4,6 +4,11 @@ import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Info,Layers3,Minus,Plus,RotateCcw,Search,Star,Tags,X} from 'lucide-react';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {usePreferences} from './preferences';
+import {CardsSkeleton} from '@/components/portal/skeleton-handoff';
+import {Switch} from '@/components/ui/switch';
+import {Button} from '@/components/animate-ui/components/buttons/button';
+import {ReportSelect} from './report-fields';
+import {GlideGroup,GlidePill} from './glide-pill';
 
 export type AnatomySelection={model:'male'|'female';focus:string};
 
@@ -43,19 +48,19 @@ export function AnatomyVisualize({subject,title,initialModel,onExplore}:{subject
   <p>{language==='id'?`Jelajahi ${title} dalam 3D. Putar, perbesar, dan pilih struktur anatomi.`:`Explore the ${title} in 3D. Rotate, zoom and select anatomical structures.`}</p>
   <div className="anatomy-lesson-viewer">
    <div className="anatomy-media-toolbar">
-    <label>{t('Model')}<select value={model} onChange={event=>{clearViewerStatus();setModel(event.target.value==='female'?'female':'male')}}><option value="male">{t('Male reference')}</option><option value="female">{t('Female anatomy')}</option></select></label>
-    <label>{t('Focus anatomy')}<select value={structure} onChange={event=>changeFocus(event.target.value)}><option value="">{t('Complete system')}</option>{structures.map(name=><option key={name} value={name}>{t(name)}</option>)}</select></label>
-    <button type="button" aria-pressed={visibility} onClick={()=>setVisibility(!visibility)}><Layers3 size={17}/>{t('Visibility')} <small>{inspector?.hidden??0} {language==='id'?'tersembunyi':'hidden'}</small></button>
-    <button type="button" aria-pressed={!!inspector?.open} onClick={()=>send('inspect')}><Info size={17}/>{t('Inspect')}</button>
+    <label>{t('Model')}<ReportSelect label={t('Model')} value={model} onChange={value=>{clearViewerStatus();setModel(value==='female'?'female':'male')}} items={[{value:'male',label:t('Male reference')},{value:'female',label:t('Female anatomy')}]}/></label>
+    <label>{t('Focus anatomy')}<ReportSelect label={t('Focus anatomy')} value={structure||'__all'} onChange={value=>changeFocus(value==='__all'?'':value)} items={[{value:'__all',label:t('Complete system')},...structures.map(name=>({value:name,label:t(name)}))]}/></label>
+    <Button type="button" variant="outline" aria-pressed={visibility} onClick={()=>setVisibility(!visibility)}><Layers3 size={17}/>{t('Visibility')} <small>{inspector?.hidden??0} {language==='id'?'tersembunyi':'hidden'}</small></Button>
+    <Button type="button" variant="outline" aria-pressed={!!inspector?.open} onClick={()=>send('inspect')}><Info size={17}/>{t('Inspect')}</Button>
     <button type="button" className="anatomy-media-link" onClick={()=>onExplore({model,focus})}>{t('Open in Explore')}<ArrowUpRight size={16}/></button>
    </div>
    <div className="anatomy-lesson-layout" data-visibility={visibility} data-inspect={!!inspector?.open}>
     {visibility&&<aside className="anatomy-lesson-visibility">
      <div><strong>{t('Visibility')}</strong><button type="button" aria-label={t('Close')} onClick={()=>setVisibility(false)}><X size={16}/></button></div>
-     <label><input type="checkbox" checked={context} onChange={event=>{clearViewerStatus();setContext(event.target.checked)}}/>{t('Surrounding context')}</label>
+     <label className="anatomy-switch-row"><Switch checked={context} onCheckedChange={checked=>{clearViewerStatus();setContext(checked)}} aria-label={t('Surrounding context')}/>{t('Surrounding context')}</label>
      <p>{t('Structures')}</p>
-     <button type="button" aria-pressed={!structure} onClick={()=>changeFocus('')}>{t('Complete system')}</button>
-     {structures.map(name=><button key={name} type="button" aria-pressed={name===structure} onClick={()=>changeFocus(name)}>{t(name)}</button>)}
+     <GlideGroup><button type="button" aria-pressed={!structure} onClick={()=>changeFocus('')}><GlidePill active={!structure} layoutId="glide-structure"/>{t('Complete system')}</button>
+     {structures.map(name=><button key={name} type="button" aria-pressed={name===structure} onClick={()=>changeFocus(name)}><GlidePill active={name===structure} layoutId="glide-structure"/>{t(name)}</button>)}</GlideGroup>
      <button type="button" disabled={!inspector?.hidden} onClick={()=>send('restore')}>{t('Restore all hidden')}</button>
     </aside>}
     <div className="anatomy-lesson-stage">
@@ -132,10 +137,10 @@ export function AnatomyGallery({subject,title}:{subject:string;title:string}){
  const figure=inspection?.items[inspection.index];
  return <div className="anatomy-learn-media">
   <h3>{language==='id'?`Galeri ${title}`:`${title} Gallery`}</h3>
-  {error?<p role="alert">{t('Could not load the gallery.')} <button type="button" onClick={()=>{setError(false);setRetry(value=>value+1)}}>{t('Retry')}</button></p>:figures.length===0?<p role="status">{t('Loading…')}</p>:<>
+  {error?<p role="alert">{t('Could not load the gallery.')} <button type="button" onClick={()=>{setError(false);setRetry(value=>value+1)}}>{t('Retry')}</button></p>:figures.length===0?<CardsSkeleton count={4}/>:<>
    <p>{language==='id'?`${figures.length} model anatomi, ilustrasi, dan diagram fisiologi.`:`${figures.length} anatomical models, illustrations, and physiology diagrams.`}</p>
    <div className="anatomy-media-toolbar anatomy-gallery-toolbar">
-    {filters.map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{id==='starred'&&<Star size={16}/>} {t(label)} <small>{figures.filter(figure=>matches(figure,id)).length}</small></button>)}
+    <GlideGroup>{filters.map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>setFilter(id)}><GlidePill active={filter===id} layoutId="glide-gallery"/>{id==='starred'&&<Star size={16}/>} {t(label)} <small>{figures.filter(figure=>matches(figure,id)).length}</small></button>)}</GlideGroup>
     <label className="anatomy-gallery-search"><Search size={17}/><input type="search" aria-label={t('Search figures')} placeholder={t('Search figures')+'…'} value={query} onChange={event=>setQuery(event.target.value)}/></label>
    </div>
    <div className="anatomy-gallery-grid">{shown.map(item=><article className="anatomy-figure-card" key={item.id}>
@@ -185,9 +190,9 @@ function FigureDialog({figure,root,category,index,total,starred,labels,navigate,
    <DialogTitle className="sr-only">{figure.title}</DialogTitle>
    <DialogDescription className="sr-only">{figure.description}</DialogDescription>
    <div className="anatomy-figure-toolbar">
-    <div><button type="button" aria-label={t('Previous figure')} disabled={index===0} onClick={()=>move(-1)}><ArrowLeft size={17}/></button><span>{index+1} / {total}</span><button type="button" aria-label={t('Next figure')} disabled={index===total-1} onClick={()=>move(1)}><ArrowRight size={17}/></button></div>
-    <div><button type="button" aria-label={t('Zoom out')} disabled={zoom===1} onClick={()=>scale(-.25)}><Minus size={17}/></button><span>{Math.round(zoom*100)}%</span><button type="button" aria-label={t('Zoom in')} disabled={zoom===4} onClick={()=>scale(.25)}><Plus size={17}/></button><button type="button" onClick={fit}><RotateCcw size={16}/>{t('Fit')}</button><button type="button" aria-pressed={actual} onClick={()=>{setActual(!actual);setZoom(1)}}>1:1</button></div>
-    <div>{labels.length>0&&<button type="button" aria-pressed={practice} onClick={()=>{setPractice(!practice);setRevealed([])}}><Tags size={17}/>{t('Label Practice')}</button>}<button type="button" aria-label={t('Star figure')} aria-pressed={starred} onClick={onStar}><Star size={18} fill={starred?'currentColor':'none'}/></button><button type="button" aria-pressed={details} onClick={()=>setDetails(!details)}><Info size={17}/>{t('Details')}</button><button type="button" aria-label={t('Close')} onClick={close}><X size={19}/></button></div>
+    <div><Button type="button" variant="ghost" aria-label={t('Previous figure')} disabled={index===0} onClick={()=>move(-1)}><ArrowLeft size={17}/></Button><span>{index+1} / {total}</span><Button type="button" variant="ghost" aria-label={t('Next figure')} disabled={index===total-1} onClick={()=>move(1)}><ArrowRight size={17}/></Button></div>
+    <div><Button type="button" variant="ghost" aria-label={t('Zoom out')} disabled={zoom===1} onClick={()=>scale(-.25)}><Minus size={17}/></Button><span>{Math.round(zoom*100)}%</span><Button type="button" variant="ghost" aria-label={t('Zoom in')} disabled={zoom===4} onClick={()=>scale(.25)}><Plus size={17}/></Button><Button type="button" variant="ghost" onClick={fit}><RotateCcw size={16}/>{t('Fit')}</Button><Button type="button" variant="ghost" aria-pressed={actual} onClick={()=>{setActual(!actual);setZoom(1)}}>1:1</Button></div>
+    <div>{labels.length>0&&<Button type="button" variant="ghost" aria-pressed={practice} onClick={()=>{setPractice(!practice);setRevealed([])}}><Tags size={17}/>{t('Label Practice')}</Button>}<Button type="button" variant="ghost" aria-label={t('Star figure')} aria-pressed={starred} onClick={onStar}><Star size={18} fill={starred?'currentColor':'none'}/></Button><Button type="button" variant="ghost" aria-pressed={details} onClick={()=>setDetails(!details)}><Info size={17}/>{t('Details')}</Button><Button type="button" variant="ghost" aria-label={t('Close')} onClick={close}><X size={19}/></Button></div>
    </div>
    <div ref={stage} className="anatomy-figure-stage" data-actual={actual} data-zoomed={zoom>1} onDoubleClick={()=>zoom>1||actual?fit():scale(1)}
     onPointerDown={event=>{

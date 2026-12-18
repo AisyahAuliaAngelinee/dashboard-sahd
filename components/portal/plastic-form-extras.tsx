@@ -1,9 +1,10 @@
 'use client';
 import {AnimatePresence, motion} from 'framer-motion';
+import {GlideGroup,GlidePill} from '@/components/portal/glide-pill';
 import {Dices, Plus, Trash2, UserRoundPlus} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Switch} from '@/components/ui/switch';
-import {MAX_PLASTIC_NOTES, randomPlasticVitals, type PlasticDraft} from '@/lib/plastic-report';
+import {MAX_PLASTIC_NOTES, NEW_CITIZEN_PAYMENT, randomPlasticVitals, type PlasticDraft} from '@/lib/plastic-report';
 
 type Update = (patch: Partial<PlasticDraft>) => void;
 
@@ -67,6 +68,10 @@ export function PlasticNotes({draft, onChange}: {draft: PlasticDraft; onChange: 
 			<div className="plastic-note-point">
 				<span className="plastic-note-bullet" aria-hidden />
 				<span className="plastic-note-label">Payment</span>
+				{draft.newPlayer ? (
+					<span className="payment-badge free plastic-free-payment" title="New Player aktif: payment tercatat gratis">{NEW_CITIZEN_PAYMENT}</span>
+				) : (
+				<GlideGroup>
 				<div className="report-payment-toggle" role="group" aria-label="Status payment">
 					{(['unpaid', 'paid'] as const).map(status => (
 						<button
@@ -75,7 +80,8 @@ export function PlasticNotes({draft, onChange}: {draft: PlasticDraft; onChange: 
 							className={`payment-${status}`}
 							aria-pressed={(draft.paymentStatus || 'unpaid') === status}
 							onClick={() => onChange({paymentStatus: status, paymentMethod: draft.paymentMethod || 'cash'})}>
-							{status === 'paid' ? 'Paid' : 'Unpaid'}
+							<GlidePill active={(draft.paymentStatus || 'unpaid') === status} />
+{status === 'paid' ? 'Paid' : 'Unpaid'}
 						</button>
 					))}
 				</div>
@@ -96,12 +102,15 @@ export function PlasticNotes({draft, onChange}: {draft: PlasticDraft; onChange: 
 									type="button"
 									aria-pressed={(draft.paymentMethod || 'cash') === method}
 									onClick={() => onChange({paymentMethod: method})}>
-									{method === 'cash' ? 'Cash' : 'Bank'}
+									<GlidePill active={(draft.paymentMethod || 'cash') === method} layoutId="glide-method" />
+{method === 'cash' ? 'Cash' : 'Bank'}
 								</button>
 							))}
 						</motion.div>
 					)}
 				</AnimatePresence>
+				</GlideGroup>
+				)}
 			</div>
 			<AnimatePresence initial={false}>
 				{notes.map((note, index) => (

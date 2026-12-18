@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {GlidePill} from "@/components/portal/glide-pill";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -17,7 +18,9 @@ import {
 import ConsultationChat from "./consultation-chat";
 import { usePortal } from "./provider";
 import { usePreferences } from "./preferences";
+import { useViewportFill } from "./use-viewport-fill";
 import { specialtyLabel } from "@/lib/civilian-consultation";
+import {ListSkeleton} from "@/components/portal/skeleton-handoff";
 import {
   Dialog,
   DialogContent,
@@ -38,11 +41,13 @@ type Request = {
   history_delete_at: string | null;
   history_deleted_at: string | null;
 };
-export default function Consultations({ detailId }: { detailId?: string }) {
+export default function Consultations({ detailId: initialId }: { detailId?: string }) {
   const { mode, notices } = usePortal(),
     { language } = usePreferences(),
     t = (en: string, id: string) => (language === "id" ? id : en);
   const loaded = useRef(false);
+  const inboxRef = useRef<HTMLDivElement>(null);
+  useViewportFill(inboxRef);
   const [rows, setRows] = useState<Request[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -51,7 +56,24 @@ export default function Consultations({ detailId }: { detailId?: string }) {
     [specialty, setSpecialty] = useState(""),
     [sort, setSort] = useState("newest"),
     [confirm, setConfirm] = useState(false),
-    [completing, setCompleting] = useState(false);
+    [completing, setCompleting] = useState(false),
+    [detailId, setDetailId] = useState<string | undefined>(initialId);
+  // Choosing a conversation only swaps the room and updates the URL; the page itself is not re-rendered.
+  useEffect(() => {
+    const sync = () => {
+      const match = window.location.pathname.match(/^\/consultations\/([^/]+)\/?$/);
+      setDetailId(match ? decodeURIComponent(match[1]) : undefined);
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const open = (event: React.MouseEvent<HTMLAnchorElement>, id?: string) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    if (id === detailId) return;
+    setDetailId(id);
+    window.history.pushState(null, "", id ? `/consultations/${encodeURIComponent(id)}` : "/consultations");
+  };
   useEffect(() => {
     let active = true;
     setLoading(!loaded.current);
@@ -164,7 +186,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
               )}
         </p>
       )}
-      <div className="consultation-inbox" data-detail={!!detailId}>
+      <div ref={inboxRef} className="consultation-inbox" data-detail={!!detailId}>
         <nav
           className="consultation-folders"
           aria-label={t("Consultation filters", "Filter konsultasi")}
@@ -192,6 +214,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
                 setSpecialty("");
               }}
             >
+              <GlidePill active={filter === value && !specialty} layoutId="glide-folder" />
               <Icon size={16} />
               <span>{label}</span>
               <small>{count}</small>
@@ -212,6 +235,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
                     setFilter("all");
                   }}
                 >
+                  <GlidePill active={specialty === value} layoutId="glide-folder" />
                   <Stethoscope size={16} />
                   <span>{specialtyLabel(value, language)}</span>
                   <small>{count}</small>
@@ -267,16 +291,16 @@ export default function Consultations({ detailId }: { detailId?: string }) {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+          <div className="consultation-ticket-list">
           {loading ? (
-            <p className="consultation-room-empty" role="status">
-              {t("Loading…", "Memuat…")}
-            </p>
+            <ListSkeleton rows={6} />
           ) : shown.length ? (
             shown.map((row) => (
               <Link
                 className="consultation-ticket"
                 key={row.id}
                 href={`/consultations/${row.id}`}
+                onClick={(event) => open(event, row.id)}
                 aria-current={row.id === detailId ? "page" : undefined}
               >
                 <span
@@ -315,6 +339,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
               {t("No consultations found.", "Tidak ada konsultasi ditemukan.")}
             </p>
           )}
+          </div>
         </aside>
         <section
           className="consultation-room"
@@ -323,7 +348,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
           {detail ? (
             <>
               <div className="consultation-room-bar">
-                <Link className="consultation-back" href="/consultations">
+                <Link className="consultation-back" href="/consultations" onClick={(event) => open(event)}>
                   <ArrowLeft size={18} />
                   <span>{t("All consultations", "Semua konsultasi")}</span>
                 </Link>

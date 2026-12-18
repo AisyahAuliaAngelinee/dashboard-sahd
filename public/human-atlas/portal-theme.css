@@ -1,0 +1,37 @@
+/*
+ * SAHD portal theme for the embedded Human Atlas: portal primary blue instead of teal/slate,
+ * the portal's 14px controls / 24px panels, segmented tabs and the portal switch.
+ * Loaded after the atlas bundle so it overrides it.
+ */
+:root { --primary: #135d97; --ring: #135d97; --sahd-line: #1c2e401f; --sahd-card: #ffffff; --sahd-soft: #eef3f8; --sahd-ink: #1f2d3a; --sahd-muted: #66788a; }
+html[data-theme=dark] { --primary: #6cb2e8; --ring: #6cb2e8; --sahd-line: #ffffff1f; --sahd-card: #1c2834; --sahd-soft: #243341; --sahd-ink: #eef4f8; --sahd-muted: #9fb0bf; }
+
+/* Panels */
+.glass { border-radius: 24px !important; border: 1px solid var(--sahd-line) !important; background: color-mix(in srgb, var(--sahd-card) 94%, transparent) !important; box-shadow: 0 1px 2px #0f172a0d, 0 18px 40px -24px #0f172a40 !important; }
+.view-controls.glass { border-radius: 20px !important; padding: 6px !important; }
+
+/* Explore / Learn: segmented pill, active = white pill with primary text */
+.atlas-workspace-tabs { background: var(--sahd-soft) !important; border: 1px solid var(--sahd-line) !important; border-radius: 14px !important; padding: 4px !important; gap: 4px !important; }
+.atlas-workspace-tabs [data-slot=button], .atlas-workspace-tabs button { min-height: 32px !important; height: 32px !important; padding: 0 14px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; color: var(--sahd-muted) !important; font-size: 12.5px !important; font-weight: 600 !important; box-shadow: none !important; transition: background .2s, color .2s, scale .15s !important; }
+.atlas-workspace-tabs [data-slot=button]:active { scale: .95; }
+.atlas-workspace-tabs [data-slot=button][aria-pressed=true], html[data-theme=dark] .atlas-workspace-tabs [data-slot=button][aria-pressed=true] { border: 0 !important; background: var(--sahd-card) !important; color: var(--primary) !important; box-shadow: 0 1px 3px #1c2e401f, inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent) !important; }
+
+/* Toolbar buttons (Find, Browse, icon buttons): portal outline controls */
+.top-actions > [data-slot=button], .top-actions > * > [data-slot=button]:not(.atlas-workspace-tabs [data-slot=button]) { height: 42px !important; min-height: 42px !important; border-radius: 14px !important; border: 1px solid var(--sahd-line) !important; background: var(--sahd-card) !important; color: var(--sahd-ink) !important; box-shadow: 0 1px 2px #0f172a0d !important; }
+.top-actions [data-slot=button]:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--sahd-line)) !important; }
+
+/* View rail: active view uses the primary colour */
+.view-controls [data-slot=button] { border-radius: 12px !important; }
+.view-controls [data-slot=button][aria-pressed=true], .view-controls [data-slot=button][data-active=true] { background: var(--primary) !important; color: #fff !important; }
+
+/* Switches: same size and colour as the portal */
+[data-slot=switch] { --primary: var(--ring) !important; width: 36px !important; height: 20px !important; transform: none !important; }
+[data-slot=switch][data-state=checked], [data-slot=switch][aria-checked=true], [data-slot=switch]:has(input:checked) { background: var(--ring) !important; }
+[data-slot=switch-thumb] { width: 16px !important; height: 16px !important; }
+
+/* Sliders and small accents */
+[data-slot=slider-range] { background: var(--primary) !important; }
+[data-slot=slider-thumb] { border-color: var(--primary) !important; }
+.display-panel input { accent-color: var(--primary) !important; }
+.bottom-dock [data-slot=button] { border-radius: 14px !important; }
+.layers-panel [data-slot=badge] { border-radius: 999px !important; }

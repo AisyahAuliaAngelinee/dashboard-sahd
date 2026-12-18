@@ -6,6 +6,7 @@ import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {Button} from '@/components/ui/button';
 import {ReportSelect} from './report-fields';
 import {usePreferences} from './preferences';
+import {BlockSkeleton} from '@/components/portal/skeleton-handoff';
 
 export const anatomySubjects=[{value:'digestive',label:'Digestive System'},{value:'respiratory',label:'Respiratory System'},{value:'lymphoid',label:'Lymphoid System and Immunity'}];
 const activities=['Quiz','Fill in the blank','Flashcards','Glossary'] as const;
@@ -104,7 +105,7 @@ export default function AnatomyLearning({initialSubject,onChooseSubject,model,on
       </div>
      </article>}
     </TabsContent>
-   </Tabs>:state?.subject===contentKey&&state.error?<p role="alert">{t('Could not load learning content.')} <Button variant="outline" onClick={()=>{setState(undefined);setRetry(value=>value+1)}}>{t('Retry')}</Button></p>:<p role="status">{t('Loading…')}</p>}
+   </Tabs>:state?.subject===contentKey&&state.error?<p role="alert">{t('Could not load learning content.')} <Button variant="outline" onClick={()=>{setState(undefined);setRetry(value=>value+1)}}>{t('Retry')}</Button></p>:<BlockSkeleton lines={7}/>}
   <p className="muted text-xs">{t('Source')}: <a href="https://github.com/PrejudiceNeutrino/human-atlas-enhanced" target="_blank" rel="noopener noreferrer">Human Atlas Enhanced</a></p>
  </section>;
 }

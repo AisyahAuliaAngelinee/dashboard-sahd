@@ -8726,3 +8726,468 @@ html:has(.portal),
 /* Every segmented toggle shares one surface. */
 .portal :is(.report-payment-toggle, .plastic-method) { display: inline-flex; border: 1px solid var(--line); background: var(--card); }
 html[data-sahd-theme="dark"] .portal :is(.report-payment-toggle, .plastic-method) { background: var(--card); border-color: var(--line); }
+
+/* ==========================================================================
+   Surgery step 3: the editable preview reads like the step 1 Live Preview.
+   ========================================================================== */
+.portal .report-preview-layout > .panel.report-edit-preview { padding: 18px 20px 24px; border-radius: 24px; background: var(--card); }
+.portal .report-edit-preview .fire-preview-heading { display: flex; align-items: center; gap: 8px; margin: -18px -20px 12px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.portal .report-edit-preview .fire-preview-heading h2 { margin: 0 auto 0 0; font-size: 15px; }
+.portal .report-edit-preview .report-edit-hint { margin: 0 0 8px; }
+.portal .report-edit-preview .report-rich-editor[data-document] { border-radius: 6px; }
+html .portal .report-preview-layout .report-rich-editor[data-document] .tiptap { padding: 40px 36px; min-height: 520px; font: 12.5px/1.75 "DM Sans", Arial, sans-serif; }
+.portal .report-rich-editor[data-document] .tiptap p { margin: 0; }
+.portal .report-rich-editor[data-document] .tiptap p.report-line-divider { height: 0; margin: 12px 0; overflow: hidden; border-top: 1px solid #dfe7ee; color: transparent; font-size: 0; line-height: 0; }
+.portal .report-rich-editor[data-document] .tiptap p.report-line-heading { margin: 4px 0; font: 700 11.5px/1.6 Manrope, sans-serif; letter-spacing: 0.08em; color: #135d97; }
+@media (max-width: 900px) {
+	html .portal .report-preview-layout .report-rich-editor[data-document] .tiptap { padding: 24px 18px; min-height: 0; }
+}
+
+/* Plastic note: the insurance day count is a small number box. */
+.portal .plastic-note-point > #plastic-insurance { flex: 0 0 52px; width: 52px; height: 34px !important; min-height: 34px !important; padding: 0 6px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; }
+
+/* Attachments: Upload and Add link buttons; the link form opens in a dialog. */
+.portal .attachment-actions { display: grid; gap: 6px; }
+.portal .attachment-actions-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.portal .attachment-actions-buttons [data-slot="button"] { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; }
+.portal .attachment-actions p { margin: 0; }
+.portal .report-export .attachment-gallery { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 4px; }
+.portal.attachment-link-dialog { max-width: 440px; }
+.portal.attachment-link-dialog form { display: grid; gap: 14px; }
+.portal.attachment-link-dialog .field { display: grid; gap: 6px; }
+.portal.attachment-link-dialog .field label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.portal.attachment-link-dialog .module-error { margin: 0; }
+
+/* ==========================================================================
+   Account settings: the page stays still; only the content on the right scrolls.
+   ========================================================================== */
+.portal { --divider-strong: color-mix(in srgb, var(--ink) 16%, transparent); }
+@media (min-width: 901px) {
+	.portal .account-settings { height: calc(100dvh - var(--fill-top, 260px) - 20px); min-height: 420px; overflow: hidden; align-items: stretch; }
+	.portal .account-nav { position: static; height: auto; align-self: stretch; border-right: 1px solid var(--divider-strong); }
+	.portal .account-content { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 12px; }
+}
+@media (max-width: 900px) {
+	.portal .account-nav { border-bottom-color: var(--divider-strong); }
+}
+.portal .account-card { border-bottom-color: var(--divider-strong); }
+
+/* ==========================================================================
+   Consultation room: one flat surface as tall as the screen, panes split by dividers.
+   ========================================================================== */
+.portal .consultation-inbox { border: 0; border-top: 1px solid var(--divider-strong); border-radius: 0; background: transparent; }
+@media (min-width: 761px) {
+	.portal .consultation-inbox,
+	.portal .consultation-inbox:not(:has(.consultation-details)) { height: calc(100dvh - var(--fill-top, 250px) - 20px); min-height: 480px; }
+}
+.portal .consultation-folders,
+.portal .consultation-room,
+.portal .consultation-details,
+.portal .consultation-room .consultation-chat,
+.portal .consultation-list-head { background: transparent; }
+.portal .consultation-folders,
+.portal .consultation-inbox-list { border-right-color: var(--divider-strong); }
+.portal .consultation-details { border-left-color: var(--divider-strong); }
+.portal .consultation-room-bar { border-bottom-color: var(--divider-strong); }
+.portal .consultation-details-stats > div { background: var(--card-strong); }
+/* Conversation list: the header and search stay put; only the conversations scroll. */
+.portal .consultation-inbox > .consultation-inbox-list { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.portal .consultation-inbox-list > .consultation-list-head,
+.portal .consultation-inbox-list > .consultation-inbox-search { position: static; flex-shrink: 0; }
+.portal .consultation-inbox-list > .consultation-inbox-search { margin: 4px 16px 14px; background: var(--card-strong); border: 1px solid var(--line); }
+.portal .consultation-ticket-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0 12px; border-top: 1px solid var(--divider-strong); }
+.portal .consultation-ticket:hover { background: var(--card-strong); }
+/* Composer: the message field and an icon-only send button side by side. */
+.portal .consultation-room .consultation-chat form { align-items: flex-end; gap: 10px; margin: 0; padding: 12px 20px 16px; border: 0; border-top: 1px solid var(--divider-strong); border-radius: 0; background: transparent; box-shadow: none; }
+.portal .consultation-room .consultation-chat form:focus-within { border-color: var(--divider-strong); box-shadow: none; }
+.portal .consultation-room .consultation-chat form label { flex: 1; min-width: 0; }
+.portal .consultation-room .consultation-chat form textarea { display: block; width: 100%; height: auto; min-height: 42px; max-height: 140px; field-sizing: content; padding: 10px 14px; border: 1px solid var(--line) !important; border-radius: 14px; background: var(--card-strong) !important; line-height: 1.5; }
+.portal .consultation-room .consultation-chat form textarea:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+.portal .consultation-room .consultation-chat form .consultation-send { flex: 0 0 42px; width: 42px; height: 42px; min-height: 42px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; }
+.portal .consultation-room .consultation-send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.portal .consultation-room .consultation-closed { margin: 0; border-width: 1px 0 0; border-radius: 0; border-color: var(--divider-strong); background: transparent; }
+.portal .consultation-room .consultation-chat form textarea { font-family: "DM Sans", sans-serif; font-size: 13px; }
+
+/* ==========================================================================
+   Topbar: blurred and see-through.
+   ========================================================================== */
+.portal .topbar,
+html[data-sahd-theme="dark"] .portal .topbar {
+	background: color-mix(in srgb, var(--canvas) 55%, transparent);
+	backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* ==========================================================================
+   Surgery step 3: Report actions on the left, the preview on the right at the form's width.
+   ========================================================================== */
+.portal .medical-reports .report-preview-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; }
+.portal .report-preview-layout > .report-export { order: -1; padding: 22px 24px; border-radius: 24px; gap: 14px; }
+.portal .report-preview-layout > .report-export h2 { margin: 0; font-size: 16px; }
+.portal .report-preview-layout > .report-export > hr { margin: 4px 0; border-top-color: var(--line); }
+.portal .report-preview-layout > .report-export > :is(.report-primary, .report-secondary) { width: 100%; }
+.portal .report-export-payment { display: grid; gap: 10px; }
+.portal .payment-toggle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.portal .payment-toggle-row .report-payment-toggle,
+.portal .payment-toggle-row .plastic-method { margin: 0; }
+.portal .report-generate-radiology {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 42px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 12px;
+	background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #7c5cff));
+	color: #fff;
+	font-size: 13px;
+	font-weight: 650;
+	cursor: pointer;
+	transition: filter 0.15s, transform 0.15s;
+}
+.portal .report-generate-radiology:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.portal .report-generate-radiology:disabled { opacity: 0.6; cursor: progress; }
+.portal .report-export .attachment-gallery { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+@media (max-width: 1000px) {
+	.portal .medical-reports .report-preview-layout { grid-template-columns: minmax(0, 1fr); }
+	.portal .report-preview-layout > .report-export { order: 0; position: static; max-height: none; }
+}
+
+/* Surgery note points use the Plastic note styles inside the step 2 form. */
+.portal .report-studio-editor .report-notes .plastic-section-head { padding-top: 0; border-top: 0; }
+
+/* Patient consent picker in the Surgery form. */
+.portal .consent-autofill {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 16px;
+	padding: 12px 14px;
+	border: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--line));
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--primary) 6%, var(--card-strong));
+}
+.portal .consent-autofill-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; background: color-mix(in srgb, var(--primary) 14%, var(--card-strong)); color: var(--primary); }
+.portal .consent-autofill-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.portal .consent-autofill-text b { font-size: 13px; color: var(--ink); }
+.portal .consent-autofill-text small { font-size: 11.5px; }
+.portal .consent-autofill .consent-autofill-select { width: 220px; max-width: 45%; }
+@media (max-width: 640px) {
+	.portal .consent-autofill { flex-wrap: wrap; }
+	.portal .consent-autofill .consent-autofill-select { width: 100%; max-width: none; }
+}
+
+/* Patient consent list: a direct "Surgery Report" button next to the row menu. */
+.portal .consent-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.portal .consent-surgery-button { height: 32px; gap: 6px; padding: 0 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+
+/* ==========================================================================
+   Assistant Operation: a field that opens a member search; the chosen members show as chips below.
+   ========================================================================== */
+.portal .report-team-assistants { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.portal .report-team-assistants > span { font-size: 13px; font-weight: 600; color: var(--ink); }
+.portal .report-assistant-trigger {
+	display: flex !important;
+	align-items: center;
+	justify-content: flex-start !important;
+	gap: 10px;
+	width: 100%;
+	height: var(--field-height);
+	padding: 0 12px !important;
+	border: 1px solid var(--line) !important;
+	border-radius: var(--field-radius) !important;
+	background: var(--card-strong) !important;
+	color: var(--ink);
+	font-size: 13px;
+	text-align: left;
+	cursor: pointer;
+}
+.portal .report-assistant-trigger > svg { color: var(--muted-ink); flex-shrink: 0; }
+.portal .report-assistant-trigger > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal .report-assistant-trigger[data-empty="true"] > span { color: var(--muted-ink); }
+.portal .report-assistant-trigger:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)) !important; }
+.portal .report-assistant-trigger[data-popup-open] { border-color: var(--primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
+.portal .report-assistant-trigger[data-popup-open] .report-assistant-chevron { transform: rotate(180deg); }
+.portal .report-assistant-chevron { transition: transform 0.18s; }
+.portal .report-assistant-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.portal .report-assistant-list li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--card-strong); font-size: 12px; font-weight: 600; color: var(--ink); }
+.portal .report-assistant-list button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-ink); cursor: pointer; }
+.portal .report-assistant-list button:hover { background: color-mix(in srgb, #d94848 14%, transparent); color: #d94848; }
+.report-member-avatar { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--picker-accent, var(--primary)) 16%, transparent); color: var(--picker-accent, var(--primary)); font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em; }
+.report-member-popup [data-slot="command-item"] .report-member-avatar { width: 28px; height: 28px; font-size: 10.5px; }
+.report-member-popup [data-slot="command-item"] { gap: 10px; padding: 8px 10px; border-radius: 10px; }
+.report-member-text { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
+.report-member-text b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-member-text small { font-size: 11px; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-member-popup .report-member-check { display: grid; place-items: center; width: 18px; height: 18px; flex-shrink: 0; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 6px; }
+.report-member-popup [data-checked="true"] .report-member-check { background: var(--picker-accent, var(--primary)); border-color: var(--picker-accent, var(--primary)); color: #fff; }
+
+/* ==========================================================================
+   Date pickers (shadcn Calendar in a popover, framer-motion entrance): clean day cells,
+   today ringed, selection in the primary colour, and hour/minute selects instead of a native time input.
+   ========================================================================== */
+:is(.report-calendar-popup, .report-date-popover) { border-radius: 16px !important; overflow: hidden; }
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button[data-day] {
+	border: 0 !important;
+	border-radius: 10px !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: inherit;
+	font-weight: 500;
+	transition: background 0.12s, color 0.12s;
+}
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button[data-day]:hover { background: color-mix(in srgb, var(--picker-accent, var(--primary)) 12%, transparent) !important; color: var(--picker-accent, var(--primary)); }
+:is(.report-calendar-popup, .report-date-popover) .rdp-today button[data-day] { box-shadow: inset 0 0 0 1.5px var(--picker-accent, var(--primary)) !important; color: var(--picker-accent, var(--primary)); font-weight: 700; }
+:is(.report-calendar-popup, .report-date-popover) .rdp-outside button[data-day] { opacity: 0.4; }
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button[data-day]:disabled { opacity: 0.25; }
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button:is([data-selected-single="true"], [data-range-start="true"], [data-range-end="true"]),
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button:is([data-selected-single="true"], [data-range-start="true"], [data-range-end="true"]):hover {
+	background: var(--picker-accent, var(--primary)) !important;
+	color: #fff !important;
+	box-shadow: 0 6px 14px color-mix(in srgb, var(--picker-accent, var(--primary)) 30%, transparent) !important;
+}
+:is(.report-calendar-popup, .report-date-popover) [data-slot="calendar"] button[data-range-middle="true"] { border-radius: 0 !important; background: color-mix(in srgb, var(--picker-accent, var(--primary)) 12%, transparent) !important; color: var(--picker-accent, var(--primary)) !important; }
+.report-calendar-popup .report-time-picker { display: grid; gap: 10px; padding: 12px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.report-calendar-popup .report-time-picker > span { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.report-calendar-popup .report-time-done { width: 100%; border-radius: 10px; background: var(--picker-accent) !important; color: #fff !important; }
+.time-field { display: flex; align-items: center; gap: 4px; }
+.time-field-icon { opacity: 0.55; margin-right: 4px; flex-shrink: 0; }
+.time-field-part { display: inline-flex; align-items: center; gap: 4px; }
+.time-field-sep { font-weight: 700; opacity: 0.5; }
+.time-field .time-field-trigger { width: 62px !important; min-width: 0; padding: 0 8px !important; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.time-field-popup { max-height: 240px; }
+.date-field-trigger { justify-content: flex-start; gap: 8px; }
+.consultation-date-field { display: grid; gap: 6px; }
+.consultation-date-field .date-field-trigger { width: 100%; height: 44px; border-radius: 10px; }
+.consultation-date-field .time-field-trigger { height: 44px !important; }
+.portal .dash-date .report-range-trigger,
+.portal .dash-date .date-field-trigger { height: 38px !important; min-height: 38px !important; }
+
+/* ==========================================================================
+   Reports: a blank line is a short gap, not a full empty line.
+   ========================================================================== */
+.portal .report-document .report-gap { height: 8px; margin: 0; }
+.portal .report-rich-editor[data-document] .tiptap p.report-line-gap { height: 8px; overflow: hidden; line-height: 8px; }
+
+/* Floating pickers render outside .portal, so they carry the accent colour themselves. */
+:is(.report-calendar-popup, .report-date-popover, .report-member-popup, .time-field-popup) { --picker-accent: #135d97; }
+html[data-sahd-theme="dark"] :is(.report-calendar-popup, .report-date-popover, .report-member-popup, .time-field-popup) { --picker-accent: #6cb2e8; }
+html[data-sahd-division="fd"] :is(.report-calendar-popup, .report-date-popover, .report-member-popup, .time-field-popup) { --picker-accent: #bc4e21; }
+html[data-sahd-division="fd"][data-sahd-theme="dark"] :is(.report-calendar-popup, .report-date-popover, .report-member-popup, .time-field-popup) { --picker-accent: #df956e; }
+
+/* ---- Skeleton handoff ---- */
+.portal [data-slot="skeleton"],.skeleton-handoff [data-slot="skeleton"] {position:relative;overflow:hidden;animation:none;background:color-mix(in srgb,var(--muted-foreground,#64748b) 13%,transparent);border-radius:8px}
+.portal [data-slot="skeleton"]::after {content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--card,#fff) 65%,transparent),transparent);animation:skeleton-shimmer 1.4s ease-in-out infinite}
+@keyframes skeleton-shimmer {to{transform:translateX(100%)}}
+.portal .skeleton-handoff {display:grid}
+.portal .skeleton-handoff>.skeleton-handoff-layer {grid-area:1/1;min-width:0}
+.portal .skeleton-table {display:grid;gap:0;padding:6px 4px}
+.portal .skeleton-table-head {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;padding:12px 14px 16px;border-bottom:1px solid var(--border)}
+.portal .skeleton-table-row {display:grid;gap:18px;align-items:center;padding:16px 14px;border-bottom:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+.portal .skeleton-table-row:last-child {border-bottom:0}
+.portal .skeleton-list {display:grid;gap:4px;padding:6px 0}
+.portal .skeleton-list-row {display:flex;align-items:center;gap:12px;padding:12px 14px}
+.portal .skeleton-chat {display:grid;gap:14px;padding:18px}
+.portal .skeleton-chat-row {display:flex}
+.portal .skeleton-chat-row[data-side="right"] {justify-content:flex-end}
+.portal .skeleton-chat-row [data-slot="skeleton"] {max-width:62%}
+.portal .skeleton-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.portal .skeleton-card {display:grid;gap:10px}
+.portal .skeleton-block {display:grid;gap:12px;padding:8px 0}
+.portal tr.skeleton-row td {padding-block:17px}
+.portal tbody tr:not(.skeleton-row) {animation:handoff-row-in .36s cubic-bezier(.22,1,.36,1) both}
+@keyframes handoff-row-in {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.portal .portal-page-skeleton {display:grid;gap:22px;position:static}
+.portal .portal-page-skeleton-head {display:flex;justify-content:space-between;align-items:center}
+.portal .portal-page-skeleton-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.portal .portal-page-skeleton-cards>.panel {display:grid;gap:12px;padding:20px}
+@media(prefers-reduced-motion:reduce){.portal [data-slot="skeleton"]::after,.portal tbody tr:not(.skeleton-row){animation:none}}
+
+/* ---- Inline alerts ---- */
+.portal .inline-alert-wrap {overflow:hidden}
+.portal .inline-alert {margin:4px 0 12px;border-radius:14px;border-color:var(--border);box-shadow:0 1px 2px #0f172a0d}
+.portal .inline-alert[data-kind="error"] {border-color:color-mix(in srgb,#dc2626 35%,var(--border));background:color-mix(in srgb,#dc2626 6%,var(--card));color:#b42330}
+.portal .inline-alert[data-kind="success"] {border-color:color-mix(in srgb,#16a34a 35%,var(--border));background:color-mix(in srgb,#16a34a 7%,var(--card));color:#15803d}
+.portal .inline-alert[data-kind="notice"] {border-color:color-mix(in srgb,var(--primary) 30%,var(--border));background:color-mix(in srgb,var(--primary) 6%,var(--card));color:var(--primary)}
+.portal .inline-alert[data-kind="warning"] {border-color:color-mix(in srgb,#d97706 35%,var(--border));background:color-mix(in srgb,#d97706 8%,var(--card));color:#b45309}
+.portal .inline-alert [data-slot="alert-description"] {color:inherit;opacity:.92;font-size:13px}
+html[data-sahd-theme="dark"] .portal .inline-alert[data-kind="error"] {color:#fca5a5}
+html[data-sahd-theme="dark"] .portal .inline-alert[data-kind="success"] {color:#86efac}
+html[data-sahd-theme="dark"] .portal .inline-alert[data-kind="warning"] {color:#fcd34d}
+
+/* ---- Tap pill glide (tabs + toggle groups) ---- */
+.portal [data-slot="tabs-list"] { position: relative; isolation: isolate; }
+.portal [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; transition: color .25s, scale .15s; }
+.portal [data-slot="tabs-list"] > [data-slot="tabs-trigger"]:active { scale: .95; }
+.portal .tabs-glide {
+	position: absolute; z-index: 0; left: var(--active-tab-left); top: var(--active-tab-top);
+	width: var(--active-tab-width); height: var(--active-tab-height);
+	border-radius: calc(var(--field-radius, 14px) - 4px);
+	background: var(--glide-bg, var(--card-strong));
+	box-shadow: 0 1px 3px #1c2e401f, inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+	transition: left .42s cubic-bezier(.34,1.32,.5,1), top .42s cubic-bezier(.34,1.32,.5,1), width .42s cubic-bezier(.34,1.32,.5,1), height .42s cubic-bezier(.34,1.32,.5,1);
+}
+.portal .dash-tabs { --glide-bg: var(--featured); }
+.portal .dash-tabs .tabs-glide { border-radius: 999px; box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--featured) 60%, transparent); }
+.portal .account-nav { --glide-bg: color-mix(in srgb, var(--primary) 11%, var(--card-strong)); }
+.portal .account-nav .tabs-glide { border-radius: 12px; box-shadow: none; }
+.portal .anatomy-learn-tabbar { --glide-bg: var(--primary, #135d97); }
+.portal .anatomy-learn-tabbar .tabs-glide { box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--primary, #135d97) 60%, transparent); }
+.portal .anatomy-learn-tabbar > [data-slot="tabs-trigger"][data-active] { color: #fff !important; }
+.portal .anatomy-learn-tabbar .tabs-glide { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .portal .tabs-glide { transition: none; } }
+
+.portal button:has(> .glide-pill) { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; }
+.portal :is(.report-payment-toggle, .plastic-method, .consultation-folders) button { transition: color .25s, scale .15s; }
+.portal :is(.report-payment-toggle, .plastic-method, .consultation-folders) button:active { scale: .95; }
+.portal .glide-pill { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glide-bg, var(--card-strong)); box-shadow: 0 1px 3px #1c2e401f; }
+.portal .report-payment-toggle .payment-paid { --glide-bg: #15803d; }
+.portal .report-payment-toggle .payment-unpaid { --glide-bg: #fbbf24; }
+.portal .report-payment-toggle .payment-paid[aria-pressed="true"] { color: #fff !important; font-weight: 700; }
+.portal .report-payment-toggle .payment-unpaid[aria-pressed="true"] { color: #422006 !important; font-weight: 700; }
+html[data-sahd-theme="dark"] .portal .report-payment-toggle .payment-paid { --glide-bg: #256747; }
+html[data-sahd-theme="dark"] .portal .report-payment-toggle .payment-unpaid { --glide-bg: #6d343e; }
+html[data-sahd-theme="dark"] .portal .report-payment-toggle .payment-paid[aria-pressed="true"] { color: #d3fce4 !important; }
+html[data-sahd-theme="dark"] .portal .report-payment-toggle .payment-unpaid[aria-pressed="true"] { color: #ffdee5 !important; }
+.portal .plastic-method > button { --glide-bg: var(--featured); }
+.portal .plastic-method > button[aria-pressed="true"] { color: var(--featured-foreground); }
+.portal .consultation-folders button { --glide-bg: var(--card-strong); }
+.portal .consultation-folders .glide-pill { box-shadow: 0 1px 2px #1c2e4012, inset 0 0 0 1px var(--line); }
+
+/* ---- Surgery step 3: action rows, notes, consent tiles, radiology prompt ---- */
+.portal .report-export-actions { display: grid; gap: 8px; }
+.portal .report-export-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.portal .report-export-row > button { width: 100%; height: 40px; border-radius: 12px; font-size: 13px; gap: 7px; }
+.portal .report-export-notes .plastic-notes { margin: 0; }
+.portal .report-export-notes .plastic-section-head h2 { font-size: 16px; }
+.portal .fire-preview-heading .report-heading-newtab { margin-left: 2px; height: 32px; border-radius: 10px; font-size: 12.5px; }
+.portal .fire-preview-heading:has(.report-heading-newtab) .studio-saved { margin-left: auto; }
+.portal .attachment-actions-buttons .report-radiology-prompt { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.portal .attachment-actions-buttons .report-radiology-prompt:hover { background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+.portal.radiology-prompt-dialog { max-width: 560px; }
+.portal.radiology-prompt-dialog [data-slot="dialog-title"] { display: flex; align-items: center; gap: 8px; }
+.portal.radiology-prompt-dialog [data-slot="dialog-title"] svg { color: var(--primary); }
+.portal .radiology-prompt-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.portal .radiology-prompt-text { width: 100%; min-height: 150px; resize: vertical; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.portal .report-consent-links { display: grid; gap: 10px; }
+.portal .report-consent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.portal .report-consent-head h2 { margin: 0; }
+.portal .report-consent-links .attachment-gallery { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.portal .attachment-thumb.attachment-custom { position: relative; display: grid; place-items: center; width: 100%; border: 0; cursor: zoom-in; background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 12%, var(--card)), var(--card)); }
+.portal .consent-tile-thumb { display: grid; justify-items: center; gap: 6px; color: var(--primary); }
+.portal .consent-tile-thumb b { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+.portal.consent-picker-dialog { max-width: 520px; }
+.portal .consent-picker-search { width: 100%; }
+.portal .consent-picker-list { display: grid; gap: 4px; max-height: 340px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.portal .consent-picker-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.portal .consent-picker-list button:hover { background: color-mix(in srgb, var(--primary) 7%, var(--card)); border-color: color-mix(in srgb, var(--primary) 25%, var(--line)); }
+.portal .consent-picker-avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+.portal .consent-picker-text { display: grid; flex: 1; min-width: 0; }
+.portal .consent-picker-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.portal .consent-picker-text small { color: var(--muted-ink); font-size: 12px; }
+.portal .consent-picker-add { color: var(--muted-ink); }
+.portal .consent-picker-empty { padding: 18px 12px; text-align: center; }
+.portal.consent-preview-dialog { max-width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; }
+.portal .consent-preview-head { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; padding-right: 32px; }
+.portal .consent-preview-head > a { grid-column: 2; grid-row: 1 / span 2; }
+.portal .consent-preview-body { flex: 1; min-height: 0; overflow: auto; border-radius: 16px; background: var(--canvas, #f3f5f8); padding: 12px; }
+
+/* ---- Monitoring: vital signs before / after surgery ---- */
+.portal .vital-phases { display: grid; gap: 16px; }
+.portal .vital-phase { display: grid; gap: 12px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.portal .vital-phase[data-phase="before"] { border-left: 3px solid #f59e0b; }
+.portal .vital-phase[data-phase="after"] { border-left: 3px solid #16a34a; }
+.portal .vital-phase-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.portal .vital-phase-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; font-weight: 650; }
+.portal .vital-phase[data-phase="before"] .vital-phase-head h3 svg { color: #d97706; }
+.portal .vital-phase[data-phase="after"] .vital-phase-head h3 svg { color: #16a34a; }
+.portal .vital-phase-head > span { display: inline-flex; }
+.portal .vital-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portal .vital-input { position: relative; display: block; }
+.portal .vital-input input { width: 100%; padding-right: 64px; }
+.portal .vital-input small { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted-ink); font-size: 11.5px; pointer-events: none; }
+@media (max-width: 760px) { .portal .vital-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.portal .notification-filters { gap: 4px; margin: 4px 16px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--muted-ink, #64748b) 7%, var(--card)); }
+.portal .notification-filters button { border: 0 !important; border-radius: 10px; background: transparent; transition: color .25s, scale .15s; }
+.portal .notification-filters button:active { scale: .95; }
+.portal .notification-filters button { --glide-bg: var(--card-strong, #fff); }
+.portal .notification-filters button.selected { color: var(--primary); font-weight: 650; }
+.portal .notification-filters .glide-pill { box-shadow: 0 1px 3px #1c2e401f, inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent); }
+.portal .notification-dropdown .notification-filters { border-bottom: 1px solid var(--line); }
+
+.portal .report-export-notes .plastic-section-head { padding-top: 0; border-top: 0; }
+.portal .consent-preview-body .report-preview-controls { display: none; }
+.portal .consent-picker-search { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--field-height, 44px); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--field-radius, 14px); background: var(--card); }
+.portal .consent-picker-search input { flex: 1; min-width: 0; height: 100%; border: 0 !important; outline: 0; background: transparent; box-shadow: none !important; padding: 0 !important; }
+.portal .consent-picker-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
+
+/* Consultation room: the page itself never scrolls; only the specialties, conversation list, chat and details panes do. */
+@media (min-width: 761px) {
+	html:has(.portal .consultation-inbox) { overflow: hidden; overscroll-behavior: none; }
+	.portal .consultation-inbox > .consultation-folders,
+	.portal .consultation-inbox > .consultation-details { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+	.portal .consultation-inbox > .consultation-room { min-height: 0; }
+	.portal .consultation-messages { overscroll-behavior: contain; }
+}
+
+/* ---- 3D Anatomy: Human Atlas fills the workspace (no separate card); accents follow the portal ---- */
+.portal .anatomy-section-tabs button[aria-pressed="true"] { border-bottom-color: var(--primary); color: var(--primary); }
+
+/* Plastic: new players are treated for free. */
+.portal .payment-badge.free { background: color-mix(in srgb, #7c3aed 12%, var(--card)); color: #6d28d9; border-color: color-mix(in srgb, #7c3aed 30%, transparent); }
+html[data-sahd-theme="dark"] .portal .payment-badge.free { background: #2e1f4d; color: #c4b5fd; }
+.portal .plastic-free-payment { display: inline-flex; align-items: center; height: var(--field-height, 44px); padding: 0 16px; border-radius: var(--field-radius, 14px); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+
+/* ==========================================================================
+   Account settings framed like the consultation room: one flat surface as tall as the screen,
+   a navigation pane with a title, panes split by strong dividers; only the panes scroll.
+   ========================================================================== */
+.portal .account-nav-title { display: flex; align-items: center; gap: 10px; padding: 4px 10px 14px; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 600; color: var(--ink); }
+.portal .account-nav-label { margin: 0; padding: 4px 10px 6px; font-size: 11px; font-weight: 600; color: var(--muted-ink); }
+.portal .account-settings { padding: 0; border: 0; border-top: 1px solid var(--divider-strong); border-radius: 0; background: transparent; }
+.portal .account-nav-pane { display: flex; flex-direction: column; min-width: 0; padding: 18px 12px; }
+.portal .account-nav-pane > .account-nav { position: relative; width: 100%; height: auto; padding: 0; margin: 0; border: 0; justify-content: flex-start; gap: 2px; }
+.portal .account-nav-pane .account-nav [data-slot="tabs-trigger"] { padding: 9px 10px; height: auto; font-size: 13px; }
+@media (min-width: 901px) {
+	html:has(.portal .account-settings) { overflow: hidden; overscroll-behavior: none; }
+	.portal .account-settings { grid-template-columns: 220px minmax(0, 1fr); height: calc(100dvh - var(--fill-top, 260px) - 20px); min-height: 420px; }
+	.portal .account-nav-pane { height: 100%; min-height: 0; overflow-y: auto; border-right: 1px solid var(--divider-strong); }
+	.portal .account-content { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 16px 28px 28px; }
+}
+@media (max-width: 900px) {
+	.portal .account-nav-pane { padding: 14px 0 0; border-bottom: 1px solid var(--divider-strong); }
+	.portal .account-nav-title, .portal .account-nav-label { display: none; }
+	.portal .account-nav-pane > .account-nav { flex-direction: row; overflow-x: auto; padding-bottom: 10px; }
+	.portal .account-content { padding: 18px 0 0; }
+}
+.portal .account-nav-pane > .account-nav { top: auto; flex: none; align-self: stretch; height: auto; }
+
+/* Conversation list: each conversation is its own bordered item with a little space between items. */
+.portal .consultation-ticket-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 14px; }
+.portal .consultation-ticket { margin: 0; border: 1px solid var(--line); background: var(--card-strong); box-shadow: 0 1px 2px #0f172a0a; transition: background .15s, border-color .15s, box-shadow .15s; }
+.portal .consultation-ticket:hover { border-color: color-mix(in srgb, var(--primary) 30%, var(--line)); background: var(--card-strong); }
+.portal .consultation-ticket[aria-current="page"] { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); background: color-mix(in srgb, var(--primary) 8%, var(--card-strong)); box-shadow: inset 3px 0 0 var(--primary), 0 1px 2px #0f172a0a; }
+
+/* 3D Anatomy Learn controls: shadcn Switch / Select / animate-ui Button / glide pills */
+.portal .anatomy-switch-row{display:inline-flex !important;grid-auto-flow:column;align-items:center;gap:9px !important;min-height:38px;padding:0 12px;border:1px solid var(--line,#cdd5da);border-radius:12px;background:var(--card-strong,#fff);color:var(--ink,#23313d) !important;font-size:13px !important;cursor:pointer}
+.portal .anatomy-media-toolbar [data-slot="select-trigger"]{min-height:38px;border-radius:12px;min-width:170px}
+.portal .anatomy-media-toolbar button,.portal .anatomy-figure-toolbar button,.portal .anatomy-lesson-visibility button{transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .12s ease}
+.portal .anatomy-media-toolbar button:active,.portal .anatomy-figure-toolbar button:active{transform:scale(.97)}
+.portal .anatomy-media-toolbar button[aria-pressed="true"],.portal .anatomy-lesson-visibility button[aria-pressed="true"],.portal .anatomy-figure-toolbar button[aria-pressed="true"]{background:var(--primary,#135d97);border-color:var(--primary,#135d97);color:#fff}
+.portal .anatomy-learn-media button:has(> .glide-pill){position:relative;isolation:isolate;--glide-bg:var(--primary,#135d97)}
+.portal .anatomy-learn-media button:has(> .glide-pill)[aria-pressed="true"]{color:#fff !important;background:transparent !important;border-color:var(--primary,#135d97) !important}
+.portal .anatomy-learn-media button > .glide-pill{z-index:-1;border-radius:inherit}
+/* Learn tabbar: one source of truth for both themes (glide pill carries the active colour) */
+html[data-sahd-theme] .portal .anatomy-learn-tabbar > [data-slot="tabs-trigger"] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-sahd-theme] .portal .anatomy-learn-tabbar > [data-slot="tabs-trigger"][data-active] { color: #fff !important; }
+html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar { background: var(--card-strong, #16232f); border-color: var(--line, #2a3a48); }
+html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar > [data-slot="tabs-trigger"]:not([data-active]) { color: #a9b9c6 !important; }
+html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar { --glide-bg: #2f7fbd; }
+/* Visibility panel switch row: full width, label left, switch right */
+.portal .anatomy-lesson-visibility .anatomy-switch-row { display: flex !important; flex-direction: row-reverse; justify-content: space-between; width: 100%; padding: 8px 12px; line-height: 1.3; }
+html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar > [data-slot="tabs-trigger"][data-active][data-active] { background: transparent !important; border-color: transparent !important; color: #fff !important; }
+/* shadcn Switch inside legacy anatomy button rules: undo the generic button box */
+.portal .anatomy-learn-media button[data-slot="switch"] { min-height: 0; padding: 0; border-radius: 999px; box-shadow: none; flex: none; }
+.portal .anatomy-learn-media button[data-slot="switch"][data-state="unchecked"] { background: var(--input, #cfd8df); border-color: transparent; }
+.portal .anatomy-learn-media button[data-slot="switch"][data-state="checked"] { background: var(--primary, #135d97); border-color: transparent; }

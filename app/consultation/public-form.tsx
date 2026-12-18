@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { DateField, TimeField } from "@/components/portal/date-field";
 import {
   consultationSpecialties,
   validateCivilianConsultation,
@@ -16,7 +17,9 @@ export default function CivilianConsultationForm({
   const [available, setAvailable] = useState<string[]>([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [date, setDate] = useState(""),
+    [time, setTime] = useState("");
   useEffect(() => {
     let active = true;
     fetch("/api/public/consultations")
@@ -88,21 +91,25 @@ export default function CivilianConsultationForm({
           ))}
         </select>
       </label>
-      <label>
-        {t("Date (WIB)", "Tanggal (WIB)")}
-        <input
+      <div className="consultation-date-field">
+        <span>{t("Date (WIB)", "Tanggal (WIB)")}</span>
+        <DateField
+          inline
           name="date"
-          type="date"
           required
+          label={t("Date (WIB)", "Tanggal (WIB)")}
+          placeholder={t("Choose a date", "Pilih tanggal")}
+          value={date}
+          onChange={setDate}
           min={new Date().toLocaleDateString("en-CA", {
             timeZone: "Asia/Jakarta",
           })}
         />
-      </label>
-      <label>
-        {t("Time (WIB)", "Jam (WIB)")}
-        <input name="time" type="time" required />
-      </label>
+      </div>
+      <div className="consultation-date-field">
+        <span>{t("Time (WIB)", "Jam (WIB)")}</span>
+        <TimeField inline name="time" label={t("Time (WIB)", "Jam (WIB)")} value={time} onChange={setTime} />
+      </div>
       <label className="consultation-wide">
         {t("Discord username", "Username Discord")}
         <input

@@ -1,5 +1,5 @@
 'use client';
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, type ReactNode} from 'react';
 import {motion} from 'framer-motion';
 import Viewer from 'viewerjs';
 import 'viewerjs/dist/viewer.css';
@@ -7,13 +7,16 @@ import {ExternalLink, FileText, Link as LinkIcon, Maximize2, Trash2} from 'lucid
 import {Button} from '@/components/ui/button';
 import type {FireAttachment} from '@/lib/fire-attachments';
 
+/** A gallery tile: a stored attachment, or a custom tile (thumb + onOpen), e.g. a linked patient consent. */
+export type GalleryItem = FireAttachment & {thumb?: ReactNode; onOpen?: () => void; meta?: string; removeLabel?: string};
+
 const size = (bytes?: number) => (!bytes ? '' : bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
 
 /**
  * Attachments as a thumbnail grid. Images open in a fullscreen Viewer.js gallery with zoom, 1:1,
  * rotate, flip, previous/next and a thumbnail strip; videos play inline and other files open in a new tab.
  */
-export function AttachmentGallery({items, onRemove, busy}: {items: FireAttachment[]; onRemove?: (id: string) => void; busy?: boolean}) {
+export function AttachmentGallery({items, onRemove, busy}: {items: GalleryItem[]; onRemove?: (id: string) => void; busy?: boolean}) {
 	const images = items.filter(a => a.kind === 'image' && a.url);
 	const source = useRef<HTMLUListElement>(null);
 	const viewer = useRef<Viewer | null>(null);
@@ -59,7 +62,14 @@ export function AttachmentGallery({items, onRemove, busy}: {items: FireAttachmen
 							animate={{opacity: 1, y: 0}}
 							transition={{duration: 0.2, delay: Math.min(index, 8) * 0.03}}
 							whileHover={{y: -2}}>
-							{a.kind === 'image' && a.url ? (
+							{a.onOpen ? (
+								<button type="button" className="attachment-thumb attachment-custom" aria-label={`Preview ${a.name}`} onClick={a.onOpen}>
+									{a.thumb}
+									<span className="attachment-zoom" aria-hidden>
+										<Maximize2 size={15} />
+									</span>
+								</button>
+							) : a.kind === 'image' && a.url ? (
 								<button type="button" className="attachment-thumb" aria-label={`Preview ${a.name}`} onClick={() => viewer.current?.view(imageIndex)}>
 									<img src={a.url} alt="" loading="lazy" />
 									<span className="attachment-zoom" aria-hidden>
@@ -77,15 +87,15 @@ export function AttachmentGallery({items, onRemove, busy}: {items: FireAttachmen
 							<figcaption>
 								<span className="attachment-name" data-no-translate title={a.name}>{a.name}</span>
 								<span className="attachment-meta">
-									{size(a.size)}
-									{a.kind !== 'image' && a.url && (
+									{a.meta || size(a.size)}
+									{a.kind !== 'image' && !a.onOpen && a.url && (
 										<a href={a.url} target="_blank" rel="noreferrer" aria-label={`Open ${a.name}`}>
 											<ExternalLink size={13} />
 										</a>
 									)}
 								</span>
 								{onRemove && (
-									<Button type="button" variant="ghost" size="icon-sm" className="attachment-remove" disabled={busy} aria-label={`Remove attachment ${a.name}`} onClick={() => onRemove(a.id)}>
+									<Button type="button" variant="ghost" size="icon-sm" className="attachment-remove" disabled={busy} aria-label={a.removeLabel || `Remove attachment ${a.name}`} onClick={() => onRemove(a.id)}>
 										<Trash2 size={14} />
 									</Button>
 								)}

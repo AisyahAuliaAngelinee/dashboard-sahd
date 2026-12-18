@@ -29,7 +29,6 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	CalendarDays,
-	ArrowRight,
 } from "lucide-react";
 import { reportOverview, sortAppointments, type Period } from "@/lib/analytics";
 import { usePortal } from "@/components/portal/provider";
@@ -40,6 +39,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { consultationStatus } from "@/lib/consultation-list";
 import { usePreferences } from "@/components/portal/preferences";
 import ReportDateRange from "@/components/portal/report-date-range";
+import { DateField } from "@/components/portal/date-field";
 import { ReportSelect } from "@/components/portal/report-fields";
 
 const SURGERY_COLOR = "var(--chart-surgery)";
@@ -478,32 +478,27 @@ export default function Dashboard() {
 								</TabsList>
 							</Tabs>
 							{period !== "all" && period !== "range" && (
-								<label className="dash-date">
+								<div className="dash-date">
 									<span>Tanggal acuan</span>
-									<input
-										type="date"
-										required
+									<DateField
+										label="Tanggal acuan"
 										value={anchor}
-										onChange={(e) => {
-											if (e.target.value) setAnchor(e.target.value);
+										onChange={(value) => {
+											if (value) setAnchor(value);
 										}}
 									/>
-								</label>
+								</div>
 							)}
 							{period === "range" && (
 								<div className="dash-date">
-									<input
-										type="date"
-										aria-label="Surgery tanggal awal"
-										value={from}
-										onChange={(e) => setFrom(e.target.value)}
-									/>
-									<ArrowRight size={14} className="muted" />
-									<input
-										type="date"
-										aria-label="Surgery tanggal akhir"
-										value={to}
-										onChange={(e) => setTo(e.target.value)}
+									<ReportDateRange
+										label="Rentang tanggal surgery"
+										from={from}
+										to={to}
+										onChange={(start, end) => {
+											setFrom(start);
+											setTo(end);
+										}}
 									/>
 								</div>
 							)}
@@ -664,18 +659,14 @@ export default function Dashboard() {
 						</div>
 						<div className="dash-toolbar">
 							<div className="dash-date">
-								<input
-									aria-label="Janji temu tanggal awal"
-									type="date"
-									value={tableFrom}
-									onChange={(e) => setTableFrom(e.target.value)}
-								/>
-								<ArrowRight size={14} className="muted" />
-								<input
-									aria-label="Janji temu tanggal akhir"
-									type="date"
-									value={tableTo}
-									onChange={(e) => setTableTo(e.target.value)}
+								<ReportDateRange
+									label="Rentang tanggal janji temu"
+									from={tableFrom}
+									to={tableTo}
+									onChange={(start, end) => {
+										setTableFrom(start);
+										setTableTo(end);
+									}}
 								/>
 							</div>
 							<ReportSelect
