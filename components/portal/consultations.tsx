@@ -48,11 +48,6 @@ export default function Consultations({ detailId }: { detailId?: string }) {
   useEffect(() => {
     let active = true;
     setLoading(!loaded.current);
-    if (mode === "demo") {
-      setRows([]);
-      setLoading(false);
-      return;
-    }
     fetch("/api/consultations", { headers: { "X-Sahd-Background": "1" } })
       .then(async (r) => {
         const b = await r.json();

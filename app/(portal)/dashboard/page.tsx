@@ -42,6 +42,21 @@ import { ReportSelect } from "@/components/portal/report-fields";
 const SURGERY_COLOR = "var(--chart-surgery)";
 const FIRE_COLOR = "var(--chart-fire)";
 
+/** Recharts sets tooltip colors inline, so the shared tooltip palette is passed as props. */
+const tooltipStyle = {
+	wrapperClassName: "chart-tooltip",
+	contentStyle: {
+		background: "var(--tooltip-bg)",
+		border: "1px solid var(--tooltip-border)",
+		borderRadius: 10,
+		boxShadow: "0 10px 26px #0d16202e",
+		padding: "8px 12px",
+		fontSize: 12,
+	},
+	labelStyle: { color: "var(--tooltip-fg)", fontWeight: 650, marginBottom: 4 },
+	itemStyle: { color: "var(--tooltip-fg)", padding: 0 },
+};
+
 const periods: [Period, string][] = [
 	["all", "All time"],
 	["day", "Day"],
@@ -117,10 +132,7 @@ export default function Dashboard() {
 		performance,
 	} = usePortal();
 	const latest = announcements[0];
-	const now =
-		mode === "demo"
-			? "2026-10-08"
-			: new Intl.DateTimeFormat("en-CA", {
+	const now = new Intl.DateTimeFormat("en-CA", {
 					timeZone: "Asia/Jakarta",
 					year: "numeric",
 					month: "2-digit",
@@ -350,7 +362,7 @@ export default function Dashboard() {
 					</div>
 					{mode === "demo" && (
 						<span className="dash-chip">
-							<CalendarDays size={15} />8 Oktober 2026 · Data demo
+							<CalendarDays size={15} />Data demo · fiktif
 						</span>
 					)}
 				</motion.div>
@@ -518,7 +530,7 @@ export default function Dashboard() {
 										/>
 										<Tooltip
 											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
-											wrapperClassName="chart-tooltip"
+											{...tooltipStyle}
 										/>
 										{series !== "fire" && (
 											<Bar
@@ -816,7 +828,7 @@ export default function Dashboard() {
 										/>
 										<Tooltip
 											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
-											wrapperClassName="chart-tooltip"
+											{...tooltipStyle}
 										/>
 										<Bar
 											dataKey="count"
