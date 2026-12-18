@@ -13,6 +13,8 @@ import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
 	BarChart,
+	PieChart,
+	Pie,
 	Bar,
 	Cell,
 	XAxis,
@@ -201,6 +203,8 @@ export default function Dashboard() {
 			color: "var(--chart-other)",
 		},
 	];
+	const performanceTotal = performanceBars.reduce((sum, bar) => sum + bar.count, 0);
+	const showPerformance = canSeeReportPerformance(profile.position) && !!performance;
 	const ownSurgeries = useMemo(
 		() =>
 			surgeries.filter((report) =>
@@ -430,7 +434,7 @@ export default function Dashboard() {
 					))}
 				</div>
 
-				<div className="dash-grid">
+				<div className="dash-grid" data-performance={showPerformance || undefined}>
 					<motion.section variants={item} className="panel dash-chart">
 						<div className="dash-card-head">
 							<div>
@@ -754,7 +758,7 @@ export default function Dashboard() {
 						)}
 					</motion.section>
 
-					{canSeeReportPerformance(profile.position) && performance && (
+					{showPerformance && (
 						<motion.section variants={item} className="panel dash-performance">
 							<div>
 								<h2>Member Performance</h2>
@@ -803,50 +807,46 @@ export default function Dashboard() {
 								</div>
 							</div>
 							<div
-								className="h-[245px] w-full"
+								className="dash-pie"
 								role="img"
-								aria-label={t("Member Performance")}>
+								aria-label={`${t("Member Performance")}: ${performanceBars.map((bar) => `${bar.label} ${bar.count}`).join(", ")}`}>
 								<ResponsiveContainer width="100%" height="100%">
-									<BarChart data={performanceBars}>
-										<CartesianGrid
-											stroke="var(--chart-grid)"
-											strokeDasharray="4 4"
-											vertical={false}
-										/>
-										<XAxis
-											dataKey="label"
-											tickLine={false}
-											axisLine={false}
-											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
-										/>
-										<YAxis
-											allowDecimals={false}
-											width={34}
-											tickLine={false}
-											axisLine={false}
-											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
-										/>
-										<Tooltip
-											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
-											{...tooltipStyle}
-										/>
-										<Bar
+									<PieChart>
+										<Pie
+											data={
+												performanceTotal
+													? performanceBars.filter((bar) => bar.count > 0)
+													: [{ label: t("No reports"), count: 1, color: "var(--chart-grid)" }]
+											}
 											dataKey="count"
-											name={t("Reports")}
-											maxBarSize={72}
-											radius={[8, 8, 8, 8]}>
-											{performanceBars.map((bar) => (
+											nameKey="label"
+											innerRadius="62%"
+											outerRadius="92%"
+											paddingAngle={performanceTotal ? 3 : 0}
+											cornerRadius={8}
+											stroke="none"
+											isAnimationActive={!reducedMotion}>
+											{(performanceTotal
+												? performanceBars.filter((bar) => bar.count > 0)
+												: [{ label: "empty", color: "var(--chart-grid)" }]
+											).map((bar) => (
 												<Cell key={bar.label} fill={bar.color} />
 											))}
-										</Bar>
-									</BarChart>
+										</Pie>
+										{performanceTotal > 0 && <Tooltip {...tooltipStyle} />}
+									</PieChart>
 								</ResponsiveContainer>
+								<div className="dash-pie-center" aria-hidden>
+									<strong>{performanceTotal}</strong>
+									<span>{t("Reports")}</span>
+								</div>
 							</div>
-							<ul className="dash-legend">
+							<ul className="dash-pie-legend">
 								{performanceBars.map((bar) => (
 									<li key={bar.label}>
 										<i style={{ background: bar.color }} />
-										{bar.label}: {bar.count}
+										<span>{bar.label}</span>
+										<b>{bar.count}</b>
 									</li>
 								))}
 							</ul>

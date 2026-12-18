@@ -6,6 +6,7 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 import { useOptionalPreferences } from "./preferences";
+import { SendHorizontal } from "lucide-react";
 type Message = {
   id: string;
   body: string;
@@ -337,6 +338,7 @@ export default function ConsultationChat({
             />
           </label>
           <button disabled={busy || !body.trim()}>
+            <SendHorizontal size={16} aria-hidden="true" />
             {busy
               ? t("Sending…", "Mengirim…")
               : t("Send message", "Kirim pesan")}

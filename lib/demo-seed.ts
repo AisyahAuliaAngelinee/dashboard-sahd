@@ -9,7 +9,7 @@ import type { SavedReport } from './report-list';
 import type { ConsentRow } from './consent-list';
 import type { Profile } from './portal-data';
 
-export const DEMO_SEED_VERSION = 'sahd-demo-seed-v1';
+export const DEMO_SEED_VERSION = 'sahd-demo-seed-v2';
 /** Today in WIB. Demo records are dated relative to the day they are first seeded. */
 export const demoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -46,6 +46,11 @@ function random(seed: number) {
 	};
 }
 const pad = (n: number) => String(n).padStart(2, '0');
+/** `count` spread-out days between `from` and `to` days ago, so every chart period has data. */
+function spread(seed: number, count: number, from: number, to: number) {
+	const next = random(seed);
+	return Array.from({ length: count }, (_, i) => Math.round(from + ((i + next()) / count) * (to - from)));
+}
 /** ISO time `daysAgo` days before the demo day, at `hour` WIB. */
 function at(daysAgo: number, hour: number, minute = 0) {
 	const date = new Date(`${demoToday()}T00:00:00+07:00`);
@@ -61,7 +66,7 @@ function medicalReports(profile: Profile, members: Profile[]): SavedReport[] {
 	const next = random(7);
 	const doctors = members.filter(m => m.division !== 'Fire Department' && m.division);
 	// Busier in the latest weeks so the dashboard chart has shape in every period.
-	const days = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 5, 6, 8, 9, 10, 12, 13, 15, 17, 19, 22, 24, 27, 31, 36, 41, 45, 52, 60, 71];
+	const days = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 5, 6, 8, 9, 10, 12, 13, 15, 17, 19, 22, 24, 27, 31, 36, 41, 45, 52, 60, 71, ...spread(11, 64, 74, 365), ...spread(13, 54, 370, 1400)];
 	return days.map((daysAgo, i) => {
 		const [name, condition] = patients[i % patients.length];
 		const doctor = doctors[i % doctors.length] || profile;
@@ -128,7 +133,7 @@ function medicalReports(profile: Profile, members: Profile[]): SavedReport[] {
 function fireReports(profile: Profile, members: Profile[]): (FireReport & { purge_after?: string })[] {
 	const firefighters = members.filter(m => m.division === 'Fire Department');
 	const commander = firefighters[0] || profile;
-	const days = [0, 1, 2, 4, 6, 9, 13, 18, 25, 33, 47, 63];
+	const days = [0, 1, 2, 4, 6, 9, 13, 18, 25, 33, 47, 63, ...spread(23, 30, 66, 365), ...spread(29, 24, 370, 1400)];
 	return days.map((daysAgo, i) => {
 		const created = at(daysAgo, 13 + (i % 8), (i * 13) % 60);
 		const resolved = i !== 0 && i !== 3;
@@ -172,12 +177,27 @@ function plasticReports(profile: Profile) {
 		['Grace Holloway', 'Blepharoplasty', 'Tidak ada alergi obat'],
 		['Marcus Bell', 'Rekonstruksi telinga', 'Tidak ada alergi obat'],
 		['Nora Vance', 'Skin graft pasca luka bakar', 'Alergi lateks'],
+		['Ivy Morgan', 'Revisi jaringan parut pada lengan', 'Tidak ada alergi obat'],
+		['Felix Grant', 'Rekonstruksi bibir pasca laserasi', 'Alergi aspirin'],
+		['Ruby Lane', 'Skin graft pada tungkai', 'Tidak ada alergi obat'],
+		['Owen Pierce', 'Otoplasty', 'Tidak ada alergi obat'],
+		['Zara Collins', 'Revisi bekas luka bakar pada leher', 'Alergi lateks'],
+		['Hugo Sterling', 'Rekonstruksi hidung', 'Tidak ada alergi obat'],
+		['Leah Monroe', 'Blepharoplasty', 'Alergi penisilin'],
+		['Caleb Frost', 'Revisi skin graft', 'Tidak ada alergi obat'],
+		['Maya Lin', 'Rekonstruksi kelopak mata', 'Tidak ada alergi obat'],
+		['Theo Ward', 'Revisi bekas luka pada dahi', 'Alergi penisilin'],
+		['Elena Ruiz', 'Skin graft pada tangan', 'Tidak ada alergi obat'],
+		['Jonah Kim', 'Rhinoplasty', 'Tidak ada alergi obat'],
+		['Paige Hart', 'Revisi jaringan parut pada pipi', 'Alergi lateks'],
+		['Victor Shaw', 'Rekonstruksi dagu', 'Tidak ada alergi obat'],
 	];
+	const days = [0, 3, 7, 16, 30, ...spread(31, 8, 40, 360), ...spread(37, 6, 380, 1300)];
 	return rows.map(([name, reasons, condition], i) => {
-		const created = at([0, 3, 7, 16, 30][i], 11 + i, 20);
+		const created = at(days[i], 11 + (i % 8), 20);
 		const draft: PlasticDraft = {
-			name, dob: `${pad(3 + i * 5)}/${pad(2 + i)}/${1988 + i * 2}`, phone: `555-${2100 + i * 41}`, sex: i % 2 ? 'Male' : 'Female',
-			bloodType: ['A', 'B', 'O', 'AB', 'O'][i], job: ['Model', 'Chef', 'Aktris', 'Atlet', 'Guru'][i],
+			name, dob: `${pad(1 + (i * 5) % 28)}/${pad(1 + i % 12)}/${1980 + i * 2}`, phone: `555-${2100 + i * 41}`, sex: i % 2 ? 'Male' : 'Female',
+			bloodType: ['A', 'B', 'O', 'AB', 'O'][i % 5], job: ['Model', 'Chef', 'Aktris', 'Atlet', 'Guru'][i % 5],
 			bp: '120/80', hr: '80', rr: '18', temperature: '36.7', spo2: '99', gcs: '15',
 			condition, reasons, note: '3 Days insurance', author: profile.name,
 			paymentStatus: i % 2 ? 'unpaid' : 'paid', attachments: [],
@@ -187,8 +207,10 @@ function plasticReports(profile: Profile) {
 }
 
 function consents(profile: Profile): ConsentRow[] {
-	return patients.slice(0, 6).map(([name], i) => {
-		const created = at([0, 1, 2, 5, 9, 14][i], 10 + i);
+	const days = [0, 1, 2, 5, 9, 14, ...spread(43, 8, 20, 300)];
+	return days.map((daysAgo, i) => {
+		const [name] = patients[i % patients.length];
+		const created = at(daysAgo, 10 + (i % 8));
 		const date = wibDay(created);
 		return {
 			id: `demo-consent-${i + 1}`,
@@ -198,9 +220,9 @@ function consents(profile: Profile): ConsentRow[] {
 			share_token: `demo-share-${i + 1}`,
 			...(i === 5 ? { deleted_at: at(2, 9) } : {}),
 			data: {
-				patientName: name, dob: `${pad(4 + i)}/${pad(3 + i)}/${1990 + i}`, gender: i % 2 ? 'Women' : 'Men', contact: `555-${3300 + i * 17}`,
-				emergencyName: ['Hana Kenedy', 'Mark Anderson', 'Julia Reed', 'Peter Bennett', 'Laura Stone', 'Sam Hayes'][i],
-				relationship: ['Istri', 'Ayah', 'Ibu', 'Saudara', 'Suami', 'Anak'][i], emergencyContact: `555-${4400 + i * 23}`,
+				patientName: name, dob: `${pad(4 + i)}/${pad(1 + i % 12)}/${1980 + i}`, gender: i % 2 ? 'Women' : 'Men', contact: `555-${3300 + i * 17}`,
+				emergencyName: ['Hana Kenedy', 'Mark Anderson', 'Julia Reed', 'Peter Bennett', 'Laura Stone', 'Sam Hayes'][i % 6],
+				relationship: ['Istri', 'Ayah', 'Ibu', 'Saudara', 'Suami', 'Anak'][i % 6], emergencyContact: `555-${4400 + i * 23}`,
 				patientSignature: name, medicSignature: profile.name, witnessSignature: 'Clara Williams', date,
 				fileNo: `SAHD/${date.slice(6)}/${date.slice(3, 5)}/${String(101 + i).padStart(3, '0')}`,
 			},
@@ -263,15 +285,19 @@ export function demoMessages(id: string, patient: string, doctor: string): DemoM
 	}));
 }
 
-/** Writes the fictional records once. Returns true when anything was written. */
+/** Writes the fictional records once per seed version. Rows already in storage are kept as they are
+ * (the visitor may have edited them); only records whose id is missing are added. Returns true when anything was written. */
 export function seedDemoData(profile: Profile, members: Profile[], store: Storage = localStorage) {
 	if (store.getItem(DEMO_SEED_VERSION)) return false;
-	const fill = (key: string, rows: unknown[]) => {
+	const fill = (key: string, rows: { id: string }[]) => {
+		let current: { id?: string }[] = [];
 		try {
-			const current = JSON.parse(store.getItem(key) || '[]');
-			if (Array.isArray(current) && current.length) return;
+			const parsed = JSON.parse(store.getItem(key) || '[]');
+			if (Array.isArray(parsed)) current = parsed;
 		} catch {}
-		store.setItem(key, JSON.stringify(rows));
+		const known = new Set(current.map(row => row?.id));
+		const missing = rows.filter(row => !known.has(row.id));
+		if (missing.length) store.setItem(key, JSON.stringify([...current, ...missing]));
 	};
 	fill('sahd-demo-reports', medicalReports(profile, members));
 	fill('sahd-demo-fire-reports', fireReports(profile, members));

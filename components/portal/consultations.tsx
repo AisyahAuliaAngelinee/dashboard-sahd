@@ -7,6 +7,12 @@ import {
   Search,
   MessageCircle,
   Clock,
+  Inbox,
+  Stethoscope,
+  CircleDot,
+  CalendarDays,
+  FileText,
+  Trash2,
 } from "lucide-react";
 import ConsultationChat from "./consultation-chat";
 import { usePortal } from "./provider";
@@ -42,6 +48,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
     [error, setError] = useState(""),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
+    [specialty, setSpecialty] = useState(""),
     [sort, setSort] = useState("newest"),
     [confirm, setConfirm] = useState(false),
     [completing, setCompleting] = useState(false);
@@ -73,6 +80,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
     .filter(
       (r) =>
         (filter === "all" || (filter === "completed") === !!r.completed_at) &&
+        (!specialty || r.specialty === specialty) &&
         `${r.name} ${r.specialty} ${r.complaint}`
           .toLowerCase()
           .includes(query.toLowerCase()),
@@ -82,6 +90,20 @@ export default function Consultations({ detailId }: { detailId?: string }) {
         ? b.created_at.localeCompare(a.created_at)
         : a.created_at.localeCompare(b.created_at),
     );
+  const specialties = Object.entries(
+    rows.reduce<Record<string, number>>((counts, row) => {
+      counts[row.specialty] = (counts[row.specialty] || 0) + 1;
+      return counts;
+    }, {}),
+  ).sort(([a], [b]) => a.localeCompare(b));
+  const initials = (name: string) =>
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
   async function complete() {
     if (!detail || completing) return;
     setCompleting(true);
@@ -143,36 +165,104 @@ export default function Consultations({ detailId }: { detailId?: string }) {
         </p>
       )}
       <div className="consultation-inbox" data-detail={!!detailId}>
-        <div className="consultation-inbox-toolbar">
-          <select
-            aria-label={t("Consultation status", "Status konsultasi")}
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">
-              {t("All consultations", "Semua konsultasi")}
-            </option>
-            <option value="open">{t("Open", "Berlangsung")}</option>
-            <option value="completed">{t("Completed", "Selesai")}</option>
-          </select>
-          <select
-            aria-label={t("Sort consultations", "Urutan konsultasi")}
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value="newest">{t("Newest", "Terbaru")}</option>
-            <option value="oldest">{t("Oldest", "Terlama")}</option>
-          </select>
-        </div>
+        <nav
+          className="consultation-folders"
+          aria-label={t("Consultation filters", "Filter konsultasi")}
+        >
+          <div className="consultation-folders-title">
+            <Inbox size={18} />
+            <strong>Inbox</strong>
+          </div>
+          <p className="consultation-folders-label">
+            {t("Conversations", "Percakapan")}
+          </p>
+          {(
+            [
+              ["all", t("All", "Semua"), rows.length, MessageCircle],
+              ["open", t("Open", "Berlangsung"), rows.filter((r) => !r.completed_at).length, Clock],
+              ["completed", t("Completed", "Selesai"), rows.filter((r) => r.completed_at).length, CheckCheck],
+            ] as const
+          ).map(([value, label, count, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value && !specialty}
+              onClick={() => {
+                setFilter(value);
+                setSpecialty("");
+              }}
+            >
+              <Icon size={16} />
+              <span>{label}</span>
+              <small>{count}</small>
+            </button>
+          ))}
+          {specialties.length > 0 && (
+            <>
+              <p className="consultation-folders-label">
+                {t("Specialties", "Spesialisasi")}
+              </p>
+              {specialties.map(([value, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={specialty === value}
+                  onClick={() => {
+                    setSpecialty(specialty === value ? "" : value);
+                    setFilter("all");
+                  }}
+                >
+                  <Stethoscope size={16} />
+                  <span>{specialtyLabel(value, language)}</span>
+                  <small>{count}</small>
+                </button>
+              ))}
+            </>
+          )}
+        </nav>
         <aside
           className="consultation-inbox-list"
           aria-label={t("Consultations", "Konsultasi")}
         >
+          <div className="consultation-list-head">
+            <h2>
+              {specialty
+                ? specialtyLabel(specialty, language)
+                : filter === "open"
+                  ? t("Open", "Berlangsung")
+                  : filter === "completed"
+                    ? t("Completed", "Selesai")
+                    : t("All", "Semua")}
+            </h2>
+            <select
+              className="consultation-filter-select"
+              aria-label={t("Consultation status", "Status konsultasi")}
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setSpecialty("");
+              }}
+            >
+              <option value="all">
+                {t("All consultations", "Semua konsultasi")}
+              </option>
+              <option value="open">{t("Open", "Berlangsung")}</option>
+              <option value="completed">{t("Completed", "Selesai")}</option>
+            </select>
+            <select
+              aria-label={t("Sort consultations", "Urutan konsultasi")}
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="newest">{t("Newest", "Terbaru")}</option>
+              <option value="oldest">{t("Oldest", "Terlama")}</option>
+            </select>
+          </div>
           <label className="consultation-inbox-search">
             <Search size={17} />
             <input
               aria-label={t("Search consultations", "Cari konsultasi")}
-              placeholder={t("Search consultations…", "Cari konsultasi…")}
+              placeholder={t("Search chats and patients…", "Cari chat dan pasien…")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -189,27 +279,34 @@ export default function Consultations({ detailId }: { detailId?: string }) {
                 href={`/consultations/${row.id}`}
                 aria-current={row.id === detailId ? "page" : undefined}
               >
-                <span className="consultation-avatar" aria-hidden="true">
-                  {row.name.trim().slice(0, 2).toUpperCase()}
+                <span
+                  className="consultation-avatar"
+                  data-online={!row.completed_at}
+                  aria-hidden="true"
+                >
+                  {initials(row.name)}
                 </span>
                 <span className="consultation-ticket-text">
-                  <strong>{row.name}</strong>
-                  <span>{specialtyLabel(row.specialty, language)}</span>
-                  <small className="consultation-complaint-preview">
-                    {row.complaint}
+                  <span className="consultation-ticket-top">
+                    <strong>{row.name}</strong>
+                    <time>{row.appointment_time.slice(0, 5)}</time>
+                  </span>
+                  <span className="consultation-ticket-bottom">
+                    <small className="consultation-complaint-preview">
+                      {row.complaint}
+                    </small>
+                    <span
+                      className="consultation-state"
+                      data-completed={!!row.completed_at}
+                    >
+                      {row.completed_at
+                        ? t("Completed", "Selesai")
+                        : t("Open", "Berlangsung")}
+                    </span>
+                  </span>
+                  <small className="consultation-ticket-meta">
+                    {specialtyLabel(row.specialty, language)} · {row.appointment_date}
                   </small>
-                  <small>
-                    {row.appointment_date} · {row.appointment_time.slice(0, 5)}{" "}
-                    WIB
-                  </small>
-                </span>
-                <span
-                  className="consultation-state"
-                  data-completed={!!row.completed_at}
-                >
-                  {row.completed_at
-                    ? t("Completed", "Selesai")
-                    : t("Open", "Berlangsung")}
                 </span>
               </Link>
             ))
@@ -225,54 +322,33 @@ export default function Consultations({ detailId }: { detailId?: string }) {
         >
           {detail ? (
             <>
-              <div className="consultation-room-heading">
+              <div className="consultation-room-bar">
                 <Link className="consultation-back" href="/consultations">
                   <ArrowLeft size={18} />
-                  {t("All consultations", "Semua konsultasi")}
+                  <span>{t("All consultations", "Semua konsultasi")}</span>
                 </Link>
-                <div className="consultation-room-title">
-                  <div>
-                    <h2>{specialtyLabel(detail.specialty, language)}</h2>
-                    <span
-                      className="consultation-state"
-                      data-completed={!!detail.completed_at}
-                    >
-                      {detail.completed_at
-                        ? t("Completed", "Selesai")
-                        : t("Open consultation", "Konsultasi berlangsung")}
-                    </span>
-                  </div>
-                  <button
-                    className="consultation-complete"
-                    disabled={!!detail.completed_at || completing}
-                    onClick={() => setConfirm(true)}
+                <div className="consultation-room-bar-title">
+                  <MessageCircle size={18} />
+                  <h2>{specialtyLabel(detail.specialty, language)}</h2>
+                  <span
+                    className="consultation-state"
+                    data-completed={!!detail.completed_at}
                   >
-                    <CheckCheck size={18} />
                     {detail.completed_at
                       ? t("Completed", "Selesai")
-                      : t("Mark as Complete", "Tandai selesai")}
-                  </button>
-                </div>
-                <div className="consultation-person">
-                  <span className="consultation-avatar" aria-hidden="true">
-                    {detail.name.trim().slice(0, 2).toUpperCase()}
-                  </span>
-                  <div>
-                    <strong>{detail.name}</strong>
-                    <small>
-                      Discord · {detail.discord_username || detail.discord_id}
-                    </small>
-                  </div>
-                  <span className="consultation-schedule">
-                    <Clock size={16} />
-                    {detail.appointment_date} ·{" "}
-                    {detail.appointment_time.slice(0, 5)} WIB
+                      : t("Open consultation", "Konsultasi berlangsung")}
                   </span>
                 </div>
-              </div>
-              <div className="consultation-request-summary">
-                <h3>{t("Consultation request", "Permintaan konsultasi")}</h3>
-                <p>{detail.complaint}</p>
+                <button
+                  className="consultation-complete"
+                  disabled={!!detail.completed_at || completing}
+                  onClick={() => setConfirm(true)}
+                >
+                  <CheckCheck size={17} />
+                  {detail.completed_at
+                    ? t("Completed", "Selesai")
+                    : t("Mark as Complete", "Tandai selesai")}
+                </button>
               </div>
               <ConsultationChat
                 key={detail.id}
@@ -311,6 +387,87 @@ export default function Consultations({ detailId }: { detailId?: string }) {
             </div>
           )}
         </section>
+        {detail && (
+          <aside
+            className="consultation-details"
+            aria-label={t("Patient details", "Detail pasien")}
+          >
+            <div className="consultation-details-person">
+              <span className="consultation-avatar" aria-hidden="true">
+                {initials(detail.name)}
+              </span>
+              <div>
+                <strong>{detail.name}</strong>
+                <small>
+                  Discord · {detail.discord_username || detail.discord_id}
+                </small>
+              </div>
+            </div>
+            <dl className="consultation-details-stats">
+              <div>
+                <dt>
+                  <CircleDot size={15} />
+                  Status
+                </dt>
+                <dd data-completed={!!detail.completed_at}>
+                  {detail.completed_at
+                    ? t("Completed", "Selesai")
+                    : t("Active", "Aktif")}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <CalendarDays size={15} />
+                  {t("Schedule", "Jadwal")}
+                </dt>
+                <dd>
+                  {detail.appointment_date} · {detail.appointment_time.slice(0, 5)} WIB
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Stethoscope size={15} />
+                  {t("Specialty", "Spesialisasi")}
+                </dt>
+                <dd>{specialtyLabel(detail.specialty, language)}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Clock size={15} />
+                  {t("Requested", "Diajukan")}
+                </dt>
+                <dd>
+                  {new Date(detail.created_at).toLocaleString(
+                    language === "id" ? "id-ID" : "en-GB",
+                    { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
+                  )}
+                </dd>
+              </div>
+            </dl>
+            <div className="consultation-details-section">
+              <h3>
+                <FileText size={15} />
+                {t("Consultation request", "Permintaan konsultasi")}
+              </h3>
+              <p>{detail.complaint}</p>
+            </div>
+            {detail.history_delete_at && (
+              <div className="consultation-details-section">
+                <h3>
+                  <Trash2 size={15} />
+                  {t("History deletion", "Penghapusan riwayat")}
+                </h3>
+                <p>
+                  {new Date(detail.history_delete_at).toLocaleString(
+                    language === "id" ? "id-ID" : "en-GB",
+                    { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
+                  )}{" "}
+                  WIB
+                </p>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
       <Dialog
         open={confirm}
