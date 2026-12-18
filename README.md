@@ -112,7 +112,7 @@ Rincian lengkap per file dan baris ada di [docs/UPDATE-2026-12-19.md](docs/UPDAT
 - **Interaksi** — Skeleton memudar ke konten, menu muncul dari arah pemicunya, tab dan toggle memakai pill yang meluncur, toast dan alert baru dengan framer-motion.
 - **Surgery** — Monitoring Before/After dengan TTV acak sesuai kasus, catatan kustom di Step 3, tombol Step 3 dua baris, consent tampil sebagai tile dengan preview dan dialog tambah, autofill dari consent, serta saran prompt radiology dari Gemini.
 - **Editor** — Bullet dan numbered list tetap tampil di preview dan export.
-- **Lampiran** — Hanya PNG, JPG/JPEG, WEBP, PDF, dan DOCX; isi file diperiksa di server. Jalankan migrasi `042_report_attachment_formats.sql` agar PDF/DOCX diterima di Surgery.
+- **Lampiran** — Hanya PNG, JPG/JPEG, WEBP, PDF, dan DOCX; isi file diperiksa di server. Migrasi `042_report_attachment_formats.sql` sudah dijalankan di production; jalankan juga di development agar PDF/DOCX diterima di Surgery.
 - **Plastic** — New Player tercatat sebagai **FREE - New Citizens**.
 - **Konsultasi** — Memilih chat tidak me-render ulang halaman, daftar chat berjarak dan ber-border, halaman tidak ikut scroll.
 - **Settings** — Account Settings memakai container seperti Consultation Room.
