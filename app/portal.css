@@ -7517,7 +7517,7 @@ html[data-sahd-theme="dark"]
 
 /* A report is a desktop-width document, even inside a narrow mobile viewport. */
 .report-preview-frame { min-width: 0; max-width: 100%; }
-.report-preview-controls { display: flex; justify-content: flex-end; margin: 12px 0; }
+.report-preview-controls { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .report-preview-scroll { width: 100%; min-width: 0; overflow: auto; overscroll-behavior-x: contain; }
 .report-preview-document { flex: none; max-width: none; margin-inline: auto; }
 .report-preview-document > .fire-document { margin: 0; padding: 24px; }
