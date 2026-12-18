@@ -427,7 +427,7 @@ export default function Consultations({ detailId }: { detailId?: string }) {
               <div>
                 <dt>
                   <Stethoscope size={15} />
-                  {t("Specialty", "Spesialisasi")}
+                  {t("Requested specialist", "Spesialis yang dituju")}
                 </dt>
                 <dd>{specialtyLabel(detail.specialty, language)}</dd>
               </div>

@@ -7,10 +7,11 @@ import {Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger} fr
 import {useOptionalPreferences} from './preferences';
 
 /** Keep document geometry identical on phones and desktops, including in fullscreen. */
-export default function ReportPreview({children, width=960, actions}:{children:ReactNode; width?:number; actions?:ReactNode}) {
+export default function ReportPreview({children, width=960, actions, fullscreen=true}:{children:ReactNode; width?:number; actions?:ReactNode; fullscreen?:boolean}) {
  const [open,setOpen]=useState(false);
  const id=useOptionalPreferences()?.language==='id';
  const document=<div className="report-preview-scroll" tabIndex={0} role="region" aria-label={id?'Dokumen report, geser untuk melihat':'Report document, scroll to view'}><div className="report-preview-document" style={{width}}>{children}</div></div>;
+ if(!fullscreen)return <div className="report-preview-frame">{actions&&<div className="report-preview-controls">{actions}</div>}{document}</div>;
  return <div className="report-preview-frame">
   <Dialog open={open} onOpenChange={setOpen}>
    <div className="report-preview-controls">{actions}<DialogTrigger asChild><Button type="button" variant="outline"><Maximize2 size={16}/>{id?'Layar penuh':'Fullscreen preview'}</Button></DialogTrigger></div>

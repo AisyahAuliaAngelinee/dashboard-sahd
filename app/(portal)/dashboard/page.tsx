@@ -26,6 +26,7 @@ import {
 import {
 	ArrowUpRight,
 	Megaphone,
+	ChevronLeft,
 	ChevronRight,
 	CalendarDays,
 	ArrowRight,
@@ -42,6 +43,8 @@ import ReportDateRange from "@/components/portal/report-date-range";
 import { ReportSelect } from "@/components/portal/report-fields";
 
 const SURGERY_COLOR = "var(--chart-surgery)";
+/** Appointments shown per page in the dashboard table. */
+const TABLE_PAGE_SIZE = 6;
 const FIRE_COLOR = "var(--chart-fire)";
 
 /** Recharts sets tooltip colors inline, so the shared tooltip palette is passed as props. */
@@ -147,6 +150,7 @@ export default function Dashboard() {
 		[tableFrom, setTableFrom] = useState(""),
 		[tableTo, setTableTo] = useState(""),
 		[sort, setSort] = useState("newest"),
+		[tablePage, setTablePage] = useState(1),
 		[series, setSeries] = useState("all"),
 		[day, setDay] = useState<Date | undefined>(),
 		[month, setMonth] = useState<Date>(() => toDate(now));
@@ -256,6 +260,11 @@ export default function Dashboard() {
 			),
 		[tableFrom, tableTo, sort, appointments],
 	);
+	const tablePages = Math.max(1, Math.ceil(rows.length / TABLE_PAGE_SIZE));
+	const currentTablePage = Math.min(tablePage, tablePages);
+	const pagedRows = rows.slice((currentTablePage - 1) * TABLE_PAGE_SIZE, currentTablePage * TABLE_PAGE_SIZE);
+	// A new filter or sort starts again from the first page.
+	useEffect(() => setTablePage(1), [tableFrom, tableTo, sort]);
 	const booked = useMemo(
 		() => [...new Set(appointments.map((a) => a.date))].map(toDate),
 		[appointments],
@@ -505,7 +514,7 @@ export default function Dashboard() {
 							</p>
 						) : (
 							<div
-								className="h-[260px] w-full relative"
+								className="dash-chart-plot"
 								role="img"
 								aria-label="Bar chart Surgery dan Big Fire">
 								<ResponsiveContainer width="100%" height="100%">
@@ -725,7 +734,7 @@ export default function Dashboard() {
 									</tr>
 								</thead>
 								<tbody>
-									{rows.map((a) => (
+									{pagedRows.map((a) => (
 										<tr key={a.id}>
 											<td>
 												<b>
@@ -755,6 +764,41 @@ export default function Dashboard() {
 						</div>
 						{!rows.length && (
 							<p className="empty">Tidak ada janji temu pada rentang ini.</p>
+						)}
+						{rows.length > TABLE_PAGE_SIZE && (
+							<nav className="dash-pagination" aria-label={t("Appointment pages")}>
+								<span className="muted text-xs">
+									{(currentTablePage - 1) * TABLE_PAGE_SIZE + 1}–{Math.min(currentTablePage * TABLE_PAGE_SIZE, rows.length)} / {rows.length}
+								</span>
+								<div className="dash-pagination-pages">
+									<Button
+										variant="outline"
+										size="icon-sm"
+										aria-label={t("Previous")}
+										disabled={currentTablePage <= 1}
+										onClick={() => setTablePage(currentTablePage - 1)}>
+										<ChevronLeft size={15} />
+									</Button>
+									{Array.from({ length: tablePages }, (_, i) => i + 1).map((page) => (
+										<Button
+											key={page}
+											variant={page === currentTablePage ? "default" : "ghost"}
+											size="icon-sm"
+											aria-current={page === currentTablePage ? "page" : undefined}
+											onClick={() => setTablePage(page)}>
+											{page}
+										</Button>
+									))}
+									<Button
+										variant="outline"
+										size="icon-sm"
+										aria-label={t("Next")}
+										disabled={currentTablePage >= tablePages}
+										onClick={() => setTablePage(currentTablePage + 1)}>
+										<ChevronRight size={15} />
+									</Button>
+								</div>
+							</nav>
 						)}
 					</motion.section>
 
@@ -796,7 +840,9 @@ export default function Dashboard() {
 										}}
 									/>
 									<Button
-										variant="outline"
+										variant="link"
+										size="sm"
+										className="dash-reset-link"
 										onClick={() => {
 											setPerformanceType("all");
 											setPerformanceFrom("");
