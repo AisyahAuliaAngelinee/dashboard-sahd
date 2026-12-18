@@ -1,5 +1,6 @@
 import {canSeeReportPerformance,type PerformanceReports} from './report-performance';
 import {reportPersonnelIds,reportMemberIds} from './report-involvement';
+import {civilianConsultationStatus} from './civilian-consultation';
 import 'server-only';import {cache} from 'react';import {cookies} from 'next/headers';import {redirect} from 'next/navigation';import {demoAllowed,serverClient} from './supabase/server';
 import {demoProfile,demoMembers,demoNotices,demoAppointments,type Profile,type Notice,type Appointment,type Surgery} from './portal-data';
 export type Bootstrap={mode:'demo'|'live';profile:Profile;members:Profile[];notices:Notice[];appointments:Appointment[];surgeries:Surgery[];bigFires:Surgery[];performance?:PerformanceReports;announcements:{id:string;title:string;subtitle:string;body:string;publishedAt:string}[];error:string|null};
@@ -28,13 +29,13 @@ export const portalBootstrap=cache(async function portalBootstrap():Promise<Boot
   bigFire:fireRows,
   others:plastic.data.map(r=>({id:String(r.id),createdBy:String(r.created_by),category:'minor',performedAt:String(r.created_at),status:'completed',final:true})),
  }:undefined;
- return {mode:'live',performance,profile,members,notices:(notifications.data||[]).map(n=>({id:n.id,title:n.title,body:n.body||'',type:n.is_mentioned?'mention':n.type,href:n.target_path,read:!!n.read_at,at:new Date(n.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} as Notice)),appointments:(consultations.data||[]).map(a=>({id:a.id,name:a.name,complaint:a.complaint,doctor:a.specialty,date:a.appointment_date,createdAt:a.created_at,status:'Pending'})),surgeries,bigFires:fireRows.filter(r=>r.final),announcements:(announcements.data||[]).map(a=>({id:a.id,title:a.title,subtitle:a.subtitle||'',body:a.body_text||'',publishedAt:a.published_at})),error:(plastic?.error||results.some(r=>r.error))?'Sebagian data belum dapat dimuat. Periksa koneksi dan migration database; data contoh tidak digunakan sebagai pengganti.':null};
+ return {mode:'live',performance,profile,members,notices:(notifications.data||[]).map(n=>({id:n.id,title:n.title,body:n.body||'',type:n.is_mentioned?'mention':n.type,href:n.target_path,read:!!n.read_at,at:new Date(n.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} as Notice)),appointments:(consultations.data||[]).map(a=>({id:a.id,name:a.name,complaint:a.complaint,doctor:a.specialty,date:a.appointment_date,createdAt:a.created_at,status:civilianConsultationStatus(a)})),surgeries,bigFires:fireRows.filter(r=>r.final),announcements:(announcements.data||[]).map(a=>({id:a.id,title:a.title,subtitle:a.subtitle||'',body:a.body_text||'',publishedAt:a.published_at})),error:(plastic?.error||results.some(r=>r.error))?'Sebagian data belum dapat dimuat. Periksa koneksi dan migration database; data contoh tidak digunakan sebagai pengganti.':null};
 });
 
 async function reportRows(client:NonNullable<Awaited<ReturnType<typeof serverClient>>>,table:'medical_reports'|'fire_reports'|'plastic_reports'){const rows:Record<string,unknown>[]=[];for(let offset=0;;offset+=1000){const result=await client.from(table).select(table==='medical_reports'?'id,created_by,category,created_at,doctor_id:draft->>doctorId,assistant_ids:draft->assistantIds,report_fields:draft->fields':table==='plastic_reports'?'id,created_by,created_at':'id,created_by,status,created_at,commander_id:draft->>commanderId,personnel:draft->personnel').is('deleted_at',null).order('id').range(offset,offset+999).overrideTypes<Record<string,unknown>[],{merge:false}>();if(result.error)return {data:rows,error:result.error};rows.push(...result.data);if(result.data.length<1000)return {data:rows,error:null}}}
 
 async function appointmentRows(client:NonNullable<Awaited<ReturnType<typeof serverClient>>>){
- const query=()=>client.from('civilian_consultations').select('id,name,specialty,appointment_date,appointment_time,complaint,created_at').order('created_at',{ascending:false}).order('id');
+ const query=()=>client.from('civilian_consultations').select('id,name,specialty,appointment_date,appointment_time,complaint,created_at,completed_at').order('created_at',{ascending:false}).order('id');
  const rows:NonNullable<Awaited<ReturnType<typeof query>>['data']>=[];
  for(let offset=0;;offset+=1000){
   const {data,error}=await query().range(offset,offset+999);

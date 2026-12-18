@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 const load=async path=>import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText).toString('base64'));
-const {validateCivilianConsultation,consultationSpecialties}=await load('../lib/civilian-consultation.ts');
+const {validateCivilianConsultation,consultationSpecialties,civilianConsultationStatus}=await load('../lib/civilian-consultation.ts');
 const {validAssignment}=await load('../lib/member-options.ts');
 const now=new Date('2026-12-12T00:00:00Z');
 const input={name:'Civilian Example',specialty:'Psychiatry',date:'2026-12-12',time:'08:00',discordUsername:'civilian.example',complaint:'Konsultasi karakter RP'};
@@ -24,4 +24,13 @@ test('every public specialty can be assigned to Medical Service and never Fire D
 test('Discord usernames accept unique handles and reject display names and consecutive dots',()=>{
  for(const username of ['gp.doctor','doctor_42','ab','a'.repeat(32)])assert.equal(validateCivilianConsultation({...input,discordUsername:username},now),null);
  for(const username of ['A Doctor','doctor#1234','a','a'.repeat(33),'doctor..name','<script>'])assert.ok(validateCivilianConsultation({...input,discordUsername:username},now));
+});
+test('appointment status follows manual completion and the 24-hour WIB auto-complete deadline',()=>{
+ const row={completed_at:null,appointment_date:'2026-12-12',appointment_time:'08:00:00'};
+ const deadline=Date.parse('2026-12-13T01:00:00Z'); // 2026-12-13 08:00 WIB
+ assert.equal(civilianConsultationStatus(row,deadline-1),'Pending');
+ assert.equal(civilianConsultationStatus(row,deadline),'Completed');
+ assert.equal(civilianConsultationStatus({...row,appointment_time:'08:00'},deadline),'Completed');
+ assert.equal(civilianConsultationStatus({...row,completed_at:'2026-12-12T02:00:00Z'},deadline-86400000),'Completed');
+ assert.equal(civilianConsultationStatus({...row,appointment_time:''},deadline),'Pending');
 });

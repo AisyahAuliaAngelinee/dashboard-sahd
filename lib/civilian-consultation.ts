@@ -16,6 +16,18 @@ export function validateCivilianConsultation(value:unknown, now=new Date()):stri
  return null;
 }
 
+/**
+ * Mirrors migration 041: a consultation is complete once marked, or 24 hours after its WIB schedule
+ * even before the scheduled job persists it. Returned values feed consultationStatus (Completed → Done).
+ */
+export function civilianConsultationStatus(row:{completed_at?:string|null;appointment_date:string;appointment_time:string},now=Date.now()):'Pending'|'Completed'{
+ if(row.completed_at)return 'Completed';
+ const time=/^\d{2}:\d{2}(:\d{2})?/.exec(row.appointment_time||'')?.[0];
+ if(!time||!/^\d{4}-\d{2}-\d{2}$/.test(row.appointment_date))return 'Pending';
+ const scheduled=new Date(`${row.appointment_date}T${time.length===5?time+':00':time}+07:00`).getTime();
+ return Number.isFinite(scheduled)&&now>=scheduled+24*3600000?'Completed':'Pending';
+}
+
 export const specialtyLabel=(value:string,language:'id'|'en'='en')=>({
  'General Practitioner':language==='id'?'General Practitioner (Dokter umum)':'General Practitioner',
  Neurosurgery:'NeuroSurgery Specialist',Psychiatry:'Psychiatry Specialist',Traumatology:'Traumatology Specialist',
