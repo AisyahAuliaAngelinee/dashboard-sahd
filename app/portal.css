@@ -4985,6 +4985,10 @@ html[data-sahd-division="fd"][data-sahd-theme="dark"]
 	color: #819087;
 	margin-top: 18px;
 }
+/* The civilian consultation link is an inline <a>; make it a block so it centers like the notes above. */
+.portal a.login-help {
+	display: block;
+}
 .portal .login-feedback {
 	font-size: 12px;
 	line-height: 1.7;
