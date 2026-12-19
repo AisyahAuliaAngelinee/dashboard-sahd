@@ -272,40 +272,101 @@ html[data-sahd-theme="dark"] .feedback-toast button:hover {background:#324252}
  header nav .mobile-nav-actions a { display: inline-flex; align-items: center; gap: 8px; }
  header nav.open { max-height: calc(100dvh - 110px); overflow-y: auto; }
 }
-.public-consultation { max-width: 900px; margin: 0 auto; padding: 60px 24px; }
-.public-consultation h1 { font-size: clamp(28px,5vw,44px); margin: 16px 0; }
-.public-consultation > p { line-height: 1.8; margin-bottom: 24px; }
-.public-consultation form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; padding: 28px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; }
-.public-consultation label { display: grid; gap: 10px; font-size: 14px; }
-.public-consultation input,.public-consultation select,.public-consultation textarea { width: 100%; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; color: #203349; font: inherit; }
-.public-consultation .consultation-wide { grid-column: 1/-1; }
-.public-consultation button { padding: 14px 24px; border-radius: 10px; background: var(--blue); color: white; justify-self: start; }
-.public-consultation button:disabled { opacity: .5; cursor: not-allowed; }
-.public-consultation .consultation-feedback { grid-column: 1/-1; line-height: 1.6; }
-.public-consultation .consultation-trap { display: none; }
-@media(max-width:600px) { .public-consultation form { grid-template-columns: 1fr; padding: 20px; } }
 
 .civilian-dashboard{max-width:960px}.consultation-secret{padding:24px;border:1px solid #73a7a5;border-radius:16px;background:var(--card, #f0f8f7);margin:24px 0}.consultation-secret input{width:100%;margin-top:12px}.consultation-chat{margin:28px 0;padding:20px;border:1px solid var(--border,#ccd8df);border-radius:16px}.consultation-chat form{display:grid;gap:12px}.consultation-chat textarea{display:block;width:100%;padding:12px;border:1px solid var(--border,#ccd8df);border-radius:12px;background:var(--background,white);color:inherit}.consultation-chat button,.civilian-dashboard button{padding:10px 18px;border-radius:10px;background:#07878b;color:white}.consultation-chat button:disabled{opacity:.5}.consultation-messages{max-height:480px;overflow:auto;margin:20px 0;display:grid;gap:12px}.consultation-messages article{padding:12px 16px;border:1px solid var(--border,#ccd8df);border-radius:12px;margin-right:10%;overflow-wrap:anywhere}.consultation-messages article[data-own=true]{margin-left:10%;margin-right:0;border-color:#07878b}.consultation-messages p,.consultation-complaint{white-space:pre-wrap;overflow-wrap:anywhere}.consultation-messages small{opacity:.7}
 .civilian-links{display:flex;gap:12px;margin-bottom:24px}.consultation-secret summary{position:static;margin-top:12px}.consultation-secret summary::before,.consultation-secret summary::after{display:none}
 
 /* Public consultation dialog and private conversation dock. */
-.civilian-form-dialog.public-consultation{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);translate:none;width:min(720px,calc(100vw - 32px));max-width:720px;max-height:90dvh;overflow:auto;margin:0;padding:28px;background:var(--paper,#fff);color:var(--ink,#203349);z-index:1000;border-radius:20px;display:block}
-.civilian-form-dialog [data-slot=dialog-title]{font-size:26px;margin:0 36px 12px 0}
-.civilian-form-dialog [data-slot=dialog-description]{font-size:14px;line-height:1.7;margin-bottom:16px}
-.civilian-form-dialog.public-consultation form{padding:0;border:0;gap:16px;background:none}
-.civilian-form-dialog.public-consultation button[data-slot=dialog-close]{position:absolute;top:16px;right:16px;padding:6px;background:none;color:inherit}
-.civilian-form-dialog.public-consultation .civilian-language{display:flex;gap:8px;align-items:center;background:none;color:var(--blue);padding:4px 0;margin-bottom:18px}
+/* Request-consultation dialog: portal tokens pinned so fire-themed pages keep the portal blue. */
+.civilian-form-dialog.public-consultation{--blue:#135d97;--line:#e4eaf0;--ink:#1c2e40;--muted:#758397;--paper:#fff;--ring:#2f7fbf;--accent:#eaf3fb;--danger:#c44755;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);translate:none;width:min(680px,calc(100vw - 32px));max-width:680px;max-height:min(860px,90dvh);margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 70px rgb(16 32 48 / 22%),0 2px 8px rgb(16 32 48 / 8%);z-index:1000;font-family:'DM Sans',system-ui,sans-serif}
+.civilian-form-dialog .consult-dialog-head{display:flex;align-items:flex-start;gap:16px;padding:22px 24px 18px;border-bottom:1px solid var(--line);flex:none}
+.civilian-form-dialog .consult-dialog-head>div:first-child{flex:1;min-width:0}
+.civilian-form-dialog .consult-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--blue);margin-bottom:8px}
+.civilian-form-dialog [data-slot=dialog-title]{margin:0;font-size:20px;line-height:1.3;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.civilian-form-dialog [data-slot=dialog-description]{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.civilian-form-dialog .consult-head-actions{display:flex;align-items:center;gap:6px;flex:none}
+.civilian-form-dialog .consult-lang{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:12px;font-weight:600}
+.civilian-form-dialog .consult-lang:hover,.civilian-form-dialog .consult-close:hover{background:var(--accent);color:var(--blue)}
+.civilian-form-dialog .consult-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted)}
+.civilian-form-dialog :is(button,input,textarea):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.consult-form{display:flex;flex-direction:column;min-height:0;flex:1}
+.consult-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 24px 20px}
+.consult-section{padding:18px 0;border-bottom:1px solid #eef2f6}
+.consult-section:last-of-type{border-bottom:0}
+.consult-section h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-family:inherit;font-size:14px;font-weight:650;letter-spacing:0;color:var(--ink)}
+.consult-section h3 small{margin-left:auto;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em}
+.consult-step{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--blue);font-size:12px;font-weight:700;flex:none}
+.consult-required{color:var(--danger);margin-left:2px}.consult-section h3 .consult-required{margin-left:-7px}
+.consult-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.consult-field{display:grid;gap:7px;align-content:start;min-width:0}
+.consult-field>span{font-size:13px;font-weight:600;color:var(--ink)}
+.consult-field small{font-size:12px;color:var(--muted);line-height:1.5}
+.consult-field :is(input,textarea){width:100%;min-width:0;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.consult-field textarea{height:auto;min-height:112px;padding:11px 13px;line-height:1.6;resize:vertical}
+.consult-field :is(input,textarea)::placeholder{color:#9aa7b6}
+.consult-field :is(input,textarea):hover{border-color:#cfd9e3}
+.civilian-form-dialog .consult-field :is(input,textarea):focus{outline:0;border-color:var(--ring);box-shadow:0 0 0 3px rgb(47 127 191 / 16%)}
+.consult-field .consult-counter{justify-self:end;font-variant-numeric:tabular-nums}
+.consult-sr,.consult-specialty input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.consult-specialties{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.consult-specialty{position:relative;display:grid;gap:3px;padding:12px 38px 12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.consult-specialty:hover{border-color:#bcd2e6}
+.consult-specialty:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.consult-specialty-name{font-size:14px;font-weight:600;color:var(--ink)}
+.consult-specialty-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#2f8a5b}
+.consult-specialty-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.consult-specialty-check{position:absolute;top:50%;right:12px;display:grid;place-items:center;width:20px;height:20px;margin-top:-10px;border:1.5px solid #cfd9e3;border-radius:50%;color:transparent;transition:background .15s,border-color .15s}
+.consult-specialty[data-checked=true]{border-color:var(--blue);background:var(--accent);box-shadow:0 0 0 1px var(--blue)}
+.consult-specialty[data-checked=true] .consult-specialty-check{background:var(--blue);border-color:var(--blue);color:#fff}
+.consult-specialty[data-disabled=true]{cursor:not-allowed;background:#f8fafc}
+.consult-specialty[data-disabled=true] .consult-specialty-name{color:var(--muted)}
+.consult-specialty[data-disabled=true] .consult-specialty-status{color:#9aa7b6}
+.consult-specialties[aria-busy=true] .consult-specialty-status{color:var(--muted)}
+.consult-specialties[aria-busy=true] .consult-specialty-status::before{animation:consult-pulse 1s ease-in-out infinite}
+@keyframes consult-pulse{50%{opacity:.25}}
+.consultation-trap{display:none}
+.consult-alert{display:flex;gap:10px;align-items:flex-start;margin:4px 0 0;padding:12px 14px;border:1px solid #f0c9cf;border-radius:10px;background:#fdf2f4;color:#9b2f3d;font-size:13px;line-height:1.55}
+.consult-alert svg{flex:none;margin-top:1px}
+.consult-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-top:1px solid var(--line);background:#f8fafc;flex:none}
+.consult-footer>p{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;color:var(--muted);min-width:0}
+.consult-footer>p svg{flex:none;color:#2f8a5b}
+.consult-footer>div{display:flex;gap:8px;flex:none}
+.consult-button-outline,.consult-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:600;transition:background .15s,border-color .15s,opacity .15s}
+.consult-button-outline{border:1px solid var(--line);background:#fff;color:var(--ink)}
+.consult-button-outline:hover{background:#f1f5f9}
+.consult-button-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgb(19 93 151 / 25%)}
+.consult-button-primary:hover:not(:disabled){background:#0f4f82}
+.consult-button-primary:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){
+.civilian-form-dialog.public-consultation{inset:auto 0 0 0;transform:none;width:100%;max-width:none;max-height:94dvh;border-radius:18px 18px 0 0;border-bottom:0}
+.civilian-form-dialog .consult-dialog-head{padding:18px 18px 14px}
+.civilian-form-dialog [data-slot=dialog-title]{font-size:18px}
+.consult-body{padding:0 18px 16px}
+.consult-grid{grid-template-columns:1fr}
+.consult-specialties{grid-template-columns:1fr 1fr}
+.consult-footer{flex-direction:column;align-items:stretch;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.consult-footer>p{justify-content:center}
+.consult-footer>div>*{white-space:nowrap}.consult-button-primary{flex:1}
+}
 /* Civilian messaging widget: pill launcher when collapsed, floating card when open, bottom sheet on phones. */
-.civilian-messaging{--msg-accent:#07878b;--msg-soft:#07878b14;--msg-panel:min(640px,calc(100dvh - 40px));position:fixed;right:20px;bottom:20px;z-index:45;width:auto;max-width:calc(100vw - 32px);background:var(--paper,#fff);color:var(--ink,#203349);border:1px solid var(--line,#d7e0e4);border-radius:999px;box-shadow:0 10px 34px #172e4030;overflow:hidden;font-size:14px;transition:border-radius .2s}
+.civilian-messaging{--msg-accent:#07878b;--msg-soft:#07878b14;--msg-panel:min(640px,calc(100dvh - 40px));position:fixed;right:20px;bottom:20px;z-index:45;width:auto;max-width:calc(100vw - 32px);background:var(--paper,#fff);color:var(--ink,#203349);border:1px solid var(--line,#d7e0e4);border-radius:18px;box-shadow:0 10px 34px #172e4030;overflow:hidden;font-size:14px}
 .civilian-messaging button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:0;display:inline-flex;align-items:center;gap:8px;padding:0}
 .civilian-messaging button:focus-visible{outline:2px solid var(--msg-accent);outline-offset:2px}
 .civilian-messaging button:disabled{opacity:.55;cursor:wait}
 .civilian-messaging.is-open{width:400px;max-height:var(--msg-panel);display:flex;flex-direction:column;border-radius:18px}
 .civilian-messaging.is-chat{height:var(--msg-panel)}
-.messaging-heading{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 6px;flex:none}
-.is-open .messaging-heading{padding:10px 10px 10px 12px;border-bottom:1px solid var(--line,#d7e0e4)}
-.messaging-toggle{flex:1;min-width:0;padding:4px 8px 4px 4px!important;font-weight:600;text-align:left}
-.messaging-toggle>svg:last-child{margin-left:auto;color:var(--muted,#647587);flex:none}
+/* Collapsed: just a round message icon (no label, no "+"); the badge may overflow the circle. */
+.civilian-messaging:not(.is-open){overflow:visible;border:0;background:transparent;box-shadow:none;border-radius:50%}
+.messaging-launcher{position:relative;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--msg-accent)!important;color:white!important;box-shadow:0 10px 28px #07878b55;transition:transform .15s,box-shadow .15s}
+.messaging-launcher:hover{transform:translateY(-2px);box-shadow:0 14px 32px #07878b66}
+.messaging-launcher .messaging-unread{position:absolute;top:-2px;right:-2px;box-shadow:0 0 0 2px var(--paper,#fff)}
+.messaging-heading{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 12px;border-bottom:1px solid var(--line,#d7e0e4);flex:none}
+.messaging-heading .messaging-title{flex:1;min-width:0;margin-left:4px}
+.messaging-new{justify-content:center;width:100%;padding:10px!important;border:1px dashed #07878b80!important;border-radius:12px;color:var(--msg-accent)!important;font-size:13px;font-weight:600}
+.messaging-new:hover{background:var(--msg-soft)!important}
+.messaging-loading{min-height:160px;border-radius:12px;background:linear-gradient(90deg,#eef3f6 0%,#f7fafb 50%,#eef3f6 100%) 0 0/200% 100%;animation:messaging-shimmer 1.2s linear infinite}
+.is-chat .messaging-loading{flex:1;margin:16px;min-height:0}
+@keyframes messaging-shimmer{to{background-position:-200% 0}}
 .messaging-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--msg-accent);color:white;flex:none}
 .messaging-title{display:grid;gap:1px;line-height:1.25;font-weight:600}.messaging-title small{font-size:11px;font-weight:400;color:var(--muted,#647587)}
 .messaging-unread{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:#d64545;color:white;font-size:11px;font-weight:600;line-height:1}
@@ -371,9 +432,8 @@ html[data-sahd-theme="dark"] .feedback-toast button:hover {background:#324252}
 .civilian-messaging .consultation-closed{margin:0 12px 12px;flex:none}
 /* Keep the footer (and its Staff Portal link) clear of the collapsed launcher. */
 body:has(.civilian-messaging) footer{padding-bottom:96px}
-@media(max-width:600px){.civilian-messaging{right:16px;bottom:16px}.civilian-messaging.is-open{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:85dvh;border-radius:18px 18px 0 0;border-bottom:0}.civilian-messaging.is-chat{height:85dvh}.civilian-form-dialog.public-consultation{padding:24px 18px}.civilian-form-dialog.public-consultation form{grid-template-columns:1fr}}
+@media(max-width:600px){.civilian-messaging{right:16px;bottom:16px}.civilian-messaging.is-open{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:85dvh;border-radius:18px 18px 0 0;border-bottom:0}.civilian-messaging.is-chat{height:85dvh}}
 body:has(.civilian-form-dialog) [data-slot=dialog-overlay]{position:fixed;inset:0;background:rgb(15 29 42 / 48%);backdrop-filter:blur(4px);z-index:999}
-.civilian-form-dialog.public-consultation{border:1px solid var(--line,#dfe7ee);box-shadow:0 20px 80px #10203040}
 .civilian-form-dialog [data-slot=dialog-close] .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .consultation-closed{padding:16px;border:1px solid var(--border,#d7e0e4);background:var(--card,#f1f6f7);border-radius:12px;color:inherit}.consultation-closed p{font-size:13px;line-height:1.6;margin:8px 0}.consultation-closed small,.consultation-connection{font-size:12px;opacity:.75}
 
@@ -394,7 +454,7 @@ html::-webkit-scrollbar,
 /* Date and time pickers in the public consultation form: field-like triggers that expand inline. */
 .public-consultation .consultation-date-field{display:grid;gap:8px;align-content:start}
 .public-consultation .picker-inline{display:grid;gap:8px}
-.public-consultation .picker-inline>button.date-field-trigger{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:48px;padding:0 14px;border:1px solid var(--line,#dfe7ee);border-radius:10px;background:#fff;color:var(--ink,#1c2e40);font:inherit;font-size:14px;justify-self:stretch}
+.public-consultation .picker-inline>button.date-field-trigger{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:44px;padding:0 13px;border:1px solid var(--line,#dfe7ee);border-radius:10px;background:#fff;color:var(--ink,#1c2e40);font:inherit;font-size:14px;justify-self:stretch}
 .public-consultation .picker-inline>button.date-field-trigger[data-empty=true]{color:var(--muted,#647587)}
 .public-consultation .picker-inline>button.date-field-trigger[aria-expanded=true]{border-color:var(--blue,#135d97);box-shadow:0 0 0 3px #135d9722}
 .public-consultation .picker-inline-panel{overflow:hidden;border:1px solid var(--line,#dfe7ee);border-radius:12px;background:#fff;--picker-accent:var(--blue,#135d97)}
@@ -411,6 +471,27 @@ html::-webkit-scrollbar,
 .public-consultation .time-inline-column button:hover{background:#135d9714}
 .public-consultation .time-inline-column button[aria-pressed=true]{background:var(--blue,#135d97);color:#fff;font-weight:600}
 .public-consultation .time-inline .time-field-sep{align-self:center;font-weight:700;opacity:.5}
+/* Tailwind is not loaded on public pages, so lay out react-day-picker from its rdp-* classes. */
+.public-consultation .rdp-root{width:100%;padding:12px;--cell:36px}
+.public-consultation .rdp-months{position:relative}
+.public-consultation .rdp-nav{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;height:var(--cell);pointer-events:none}
+.public-consultation .rdp-nav button{display:grid;place-items:center;width:var(--cell);height:var(--cell);border-radius:9px;pointer-events:auto;color:var(--ink)}
+.public-consultation .rdp-nav button:hover{background:#f1f5f9}
+.public-consultation .rdp-nav button svg{width:16px;height:16px}
+.public-consultation .rdp-month_caption{display:flex;justify-content:center;align-items:center;height:var(--cell);margin-bottom:8px}
+.public-consultation .rdp-dropdowns{display:flex;gap:6px;align-items:center}
+.public-consultation .rdp-dropdown_root{position:relative;border:1px solid var(--line);border-radius:8px}
+.public-consultation .rdp-dropdown_root:has(select:focus-visible){border-color:var(--ring);box-shadow:0 0 0 3px rgb(47 127 191 / 16%)}
+.public-consultation .rdp-dropdown{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.public-consultation .rdp-caption_label{display:flex;align-items:center;gap:4px;height:30px;padding:0 6px 0 10px;font-size:13px;font-weight:600}
+.public-consultation .rdp-caption_label svg{width:14px;height:14px;color:var(--muted)}
+.public-consultation .rdp-month_grid{width:100%;border-collapse:collapse}
+.public-consultation .rdp-weekdays,.public-consultation .rdp-week{display:grid;grid-template-columns:repeat(7,1fr)}
+.public-consultation .rdp-week{margin-top:4px}
+.public-consultation .rdp-weekday{font-size:12px;font-weight:500;color:var(--muted);padding:4px 0}
+.public-consultation .rdp-day{padding:0;text-align:center}
+.public-consultation .picker-inline-panel [data-slot=calendar] button[data-day]{width:100%;max-width:40px;height:var(--cell);margin:0 auto;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.public-consultation .rdp-outside button[data-day]{color:#b3bdc8}
 
 /* Origin-aware menu: grows out of the corner that touches its trigger, items cascade in */
 .origin-aware-menu {transform-origin:var(--radix-dropdown-menu-content-transform-origin);will-change:transform,opacity}

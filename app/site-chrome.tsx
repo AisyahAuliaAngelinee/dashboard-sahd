@@ -13,11 +13,25 @@ import {
 import Link from "next/link";
 import Gallery from "./gallery";
 import PublicConsultationHub from "./consultation/public-hub";
+import { ConsultationTrigger } from "./consultation/consultation-launcher";
 export function SiteHeader() {
 	const [menu, setMenu] = useState(false);
- const [language,setLanguage]=useState('en');
- useEffect(()=>{const sync=()=>{try{setLanguage(localStorage.getItem('sahd-language')||'en')}catch{}};sync();window.addEventListener('sahd-public-language',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('sahd-public-language',sync);window.removeEventListener('storage',sync)}},[]);
- const t=(en:string,id:string)=>language==='id'?id:en;
+	const [language, setLanguage] = useState("en");
+	useEffect(() => {
+		const sync = () => {
+			try {
+				setLanguage(localStorage.getItem("sahd-language") || "en");
+			} catch {}
+		};
+		sync();
+		window.addEventListener("sahd-public-language", sync);
+		window.addEventListener("storage", sync);
+		return () => {
+			window.removeEventListener("sahd-public-language", sync);
+			window.removeEventListener("storage", sync);
+		};
+	}, []);
+	const t = (en: string, id: string) => (language === "id" ? id : en);
 	const divisionMenu = useRef<HTMLDetailsElement>(null);
 	return (
 		<>
@@ -47,21 +61,48 @@ export function SiteHeader() {
 						["Home", "home"],
 						["Facilities", "facility"],
 
-
 						["Locations", "locations"],
 					].map(([label, id]) => (
 						<a onClick={() => setMenu(false)} key={id} href={"/#" + id}>
 							{label}
 						</a>
 					))}
-					<details className="division-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
- <summary>{t('Services','Layanan')} <ChevronDown size={13}/></summary>
- <div className="division-dropdown" onClick={e=>{setMenu(false);const details=e.currentTarget.closest('details');if(details)details.open=false}}>
- <a href="/#services">{t('Our services','Jasa yang ditawarkan')}</a>
- <a href="/consultation" onClick={e=>{e.preventDefault();window.dispatchEvent(new Event('sahd-open-consultation'))}}>{t('Consultation','Konsultasi')}</a>
- <a href="/#doctors">{t('Doctors','Dokter')}</a>
- </div></details>
-					<div className="mobile-nav-actions"><a href="/#locations" onClick={() => setMenu(false)}>Visit Us <ArrowUpRight size={16}/></a></div>
+					<details
+						className="division-menu"
+						onBlur={(e) => {
+							if (!e.currentTarget.contains(e.relatedTarget as Node))
+								e.currentTarget.open = false;
+						}}
+						onKeyDown={(e) => {
+							if (e.key === "Escape") {
+								e.currentTarget.open = false;
+								e.currentTarget.querySelector("summary")?.focus();
+							}
+						}}>
+						<summary>
+							{t("Services", "Layanan")} <ChevronDown size={13} />
+						</summary>
+						<div
+							className="division-dropdown"
+							onClick={(e) => {
+								setMenu(false);
+								const details = e.currentTarget.closest("details");
+								if (details) details.open = false;
+							}}>
+							<a href="/#services">
+								{t("Our services", "Jasa yang ditawarkan")}
+							</a>
+							<ConsultationTrigger>
+								{t("Consultation", "Konsultasi")}
+							</ConsultationTrigger>
+							<a href="/#doctors">{t("Doctors", "Dokter")}</a>
+						</div>
+					</details>
+					<div className="mobile-nav-actions">
+						<a href="/#locations" onClick={() => setMenu(false)}>
+							Visit Us <ArrowUpRight size={16} />
+						</a>
+					</div>
 					<details
 						className="division-menu"
 						ref={divisionMenu}
@@ -114,11 +155,11 @@ export function SiteHeader() {
 					onClick={() => setMenu(!menu)}
 					aria-label="Toggle navigation"
 					aria-expanded={menu}
-                    aria-controls="public-navigation">
+					aria-controls="public-navigation">
 					{menu ? <X /> : <Menu />}
 				</button>
 			</header>
-            <PublicConsultationHub/>
+			<PublicConsultationHub />
 		</>
 	);
 }

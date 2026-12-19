@@ -11,18 +11,7 @@ import { LocalizedView } from "@/components/portal/localized-view";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import {
-	BarChart,
-	PieChart,
-	Pie,
-	Bar,
-	Cell,
-	XAxis,
-	YAxis,
-	CartesianGrid,
-	Tooltip,
-	ResponsiveContainer,
-} from "recharts";
+import dynamic from "next/dynamic";
 import {
 	ArrowUpRight,
 	Megaphone,
@@ -47,20 +36,16 @@ const SURGERY_COLOR = "var(--chart-surgery)";
 const TABLE_PAGE_SIZE = 6;
 const FIRE_COLOR = "var(--chart-fire)";
 
-/** Recharts sets tooltip colors inline, so the shared tooltip palette is passed as props. */
-const tooltipStyle = {
-	wrapperClassName: "chart-tooltip",
-	contentStyle: {
-		background: "var(--tooltip-bg)",
-		border: "1px solid var(--tooltip-border)",
-		borderRadius: 10,
-		boxShadow: "0 10px 26px #0d16202e",
-		padding: "8px 12px",
-		fontSize: 12,
-	},
-	labelStyle: { color: "var(--tooltip-fg)", fontWeight: 650, marginBottom: 4 },
-	itemStyle: { color: "var(--tooltip-fg)", padding: 0 },
-};
+// recharts is large: load the charts after the cards and tables, with a placeholder in the plot.
+const chartLoading = () => <Skeleton className="h-full w-full rounded-xl" />;
+const CasesBarChart = dynamic(
+	() => import("@/components/portal/dashboard-charts").then((m) => m.CasesBarChart),
+	{ ssr: false, loading: chartLoading },
+);
+const PerformancePie = dynamic(
+	() => import("@/components/portal/dashboard-charts").then((m) => m.PerformancePie),
+	{ ssr: false, loading: chartLoading },
+);
 
 const periods: [Period, string][] = [
 	["all", "All time"],
@@ -512,56 +497,12 @@ export default function Dashboard() {
 								className="dash-chart-plot"
 								role="img"
 								aria-label="Bar chart Surgery dan Big Fire">
-								<ResponsiveContainer width="100%" height="100%">
-									<BarChart
-										data={analytics.points}
-										margin={{ top: 10, right: 8, left: -24, bottom: 0 }}
-										barCategoryGap="22%">
-										<CartesianGrid
-											stroke="var(--chart-grid)"
-											strokeDasharray="4 4"
-											vertical={false}
-										/>
-										<XAxis
-											dataKey="label"
-											tickLine={false}
-											axisLine={false}
-											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
-											minTickGap={16}
-											dy={10}
-										/>
-										<YAxis
-											allowDecimals={false}
-											tickLine={false}
-											axisLine={false}
-											tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
-										/>
-										<Tooltip
-											cursor={{ fill: "var(--chart-cursor)", radius: 10 }}
-											{...tooltipStyle}
-										/>
-										{series !== "fire" && (
-											<Bar
-												dataKey="surgery"
-												name="Surgery"
-												stackId="cases"
-												fill={SURGERY_COLOR}
-												maxBarSize={52}
-												radius={series === "surgery" ? [8, 8, 8, 8] : [0, 0, 8, 8]}
-											/>
-										)}
-										{series !== "surgery" && (
-											<Bar
-												dataKey="bigFire"
-												name="Big Fire"
-												stackId="cases"
-												fill={FIRE_COLOR}
-												maxBarSize={52}
-												radius={[8, 8, series === "fire" ? 8 : 0, series === "fire" ? 8 : 0]}
-											/>
-										)}
-									</BarChart>
-								</ResponsiveContainer>
+								<CasesBarChart
+									points={analytics.points}
+									series={series}
+									surgeryColor={SURGERY_COLOR}
+									fireColor={FIRE_COLOR}
+								/>
 								{chartEmpty && (
 									<p className="dash-chart-empty muted text-xs">
 										Tidak ada report pada periode ini.
@@ -847,32 +788,12 @@ export default function Dashboard() {
 								className="dash-pie"
 								role="img"
 								aria-label={`${t("Member Performance")}: ${performanceBars.map((bar) => `${bar.label} ${bar.count}`).join(", ")}`}>
-								<ResponsiveContainer width="100%" height="100%">
-									<PieChart>
-										<Pie
-											data={
-												performanceTotal
-													? performanceBars.filter((bar) => bar.count > 0)
-													: [{ label: t("No reports"), count: 1, color: "var(--chart-grid)" }]
-											}
-											dataKey="count"
-											nameKey="label"
-											innerRadius="62%"
-											outerRadius="92%"
-											paddingAngle={performanceTotal ? 3 : 0}
-											cornerRadius={8}
-											stroke="none"
-											isAnimationActive={!reducedMotion}>
-											{(performanceTotal
-												? performanceBars.filter((bar) => bar.count > 0)
-												: [{ label: "empty", color: "var(--chart-grid)" }]
-											).map((bar) => (
-												<Cell key={bar.label} fill={bar.color} />
-											))}
-										</Pie>
-										{performanceTotal > 0 && <Tooltip {...tooltipStyle} />}
-									</PieChart>
-								</ResponsiveContainer>
+								<PerformancePie
+									bars={performanceBars}
+									total={performanceTotal}
+									emptyLabel={t("No reports")}
+									animate={!reducedMotion}
+								/>
 								<div className="dash-pie-center" aria-hidden>
 									<strong>{performanceTotal}</strong>
 									<span>{t("Reports")}</span>

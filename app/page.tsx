@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+// LazyMotion + m with domAnimation: same animations, smaller bundle than the full motion component.
+import { LazyMotion, domAnimation, m, AnimatePresence } from "framer-motion";
 import { SiteHeader, SiteFooter } from "./site-chrome";
 import { facilities, specialists } from "./medical-data";
 import LocationMap from "./location-map";
@@ -43,17 +44,19 @@ export default function Home() {
 		};
 	}, [detail]);
 	return (
-		<>
+		<LazyMotion features={domAnimation}>
 			<SiteHeader />
 			<main>
 				<section className="immersive-hero" id="home">
 					<img
 						className="hero-backdrop"
-						src="/executive-team.png"
+						src="/executive-team.webp"
 						alt="Executive Roleplay team at Vinewood"
+						fetchPriority="high"
+						decoding="async"
 					/>
 					<div className="hero-scrim" />
-					<motion.div className="hero-center" {...reveal}>
+					<m.div className="hero-center" {...reveal}>
 						<div className="eyebrow">
 							<span /> EXECUTIVE RP MEDICAL CENTER
 						</div>
@@ -76,7 +79,7 @@ export default function Home() {
 								<Flame size={18} /> Fire Department <ArrowUpRight size={17} />
 							</a>
 						</div>
-					</motion.div>
+					</m.div>
 					<div className="hero-bottomline">
 						<span>
 							<span className="status-dot" /> ALWAYS ON CALL
@@ -118,7 +121,7 @@ export default function Home() {
 					</div>
 				</section>
 				<section className="section divisions" id="divisions">
-					<motion.div className="section-heading" {...reveal}>
+					<m.div className="section-heading" {...reveal}>
 						<div>
 							<div className="eyebrow">TWO DIVISIONS. ONE COMMITMENT.</div>
 							<h2>
@@ -134,7 +137,7 @@ export default function Home() {
 							<br />
 							Executive Roleplay.
 						</p>
-					</motion.div>
+					</m.div>
 					<div className="division-grid">
 						<article id="medical-service" className="division-card">
 							<div className="division-icon">
@@ -181,7 +184,7 @@ export default function Home() {
 					</div>
 				</section>
 				<section className="section facilities" id="facility">
-					<motion.div className="section-heading" {...reveal}>
+					<m.div className="section-heading" {...reveal}>
 						<div>
 							<div className="eyebrow">DESIGNED FOR BETTER CARE</div>
 							<h2>
@@ -197,10 +200,10 @@ export default function Home() {
 							<br />
 							designed around your comfort.
 						</p>
-					</motion.div>
+					</m.div>
 					<div className="facility-grid">
 						{facilities.map((f, i) => (
-							<motion.button
+							<m.button
 								{...reveal}
 								transition={{ duration: 0.5, delay: i * 0.07 }}
 								className="facility-card"
@@ -215,12 +218,12 @@ export default function Home() {
 								</div>
 								<h3 key="title">{f.title}</h3>
 								<p key="subtitle">{f.sub}</p>
-							</motion.button>
+							</m.button>
 						))}
 					</div>
 				</section>
 				<section className="services section" id="services">
-					<motion.div className="service-intro" {...reveal}>
+					<m.div className="service-intro" {...reveal}>
 						<div className="eyebrow">WITH YOU, EVERY STEP</div>
 						<h2>
 							Comprehensive care.
@@ -242,7 +245,7 @@ export default function Home() {
 								<b>Care beyond duty.</b>
 							</span>
 						</div>
-					</motion.div>
+					</m.div>
 					<div className="service-grid">
 						{[
 							{
@@ -266,19 +269,19 @@ export default function Home() {
 								text: "Minor procedures and complex operations, with careful preparation, appropriate anesthesia, and coordinated recovery.",
 							},
 						].map((s, i) => (
-							<motion.div {...reveal} key={s.title} className="service-card">
+							<m.div {...reveal} key={s.title} className="service-card">
 								<div key="icon" className="service-card-top">
 									<s.icon size={25} strokeWidth={1.3} />
 									<span>0{i + 1}</span>
 								</div>
 								<h3 key="title">{s.title}</h3>
 								<p key="description">{s.text}</p>
-							</motion.div>
+							</m.div>
 						))}
 					</div>
 				</section>
 				<section className="section doctors" id="doctors">
-					<motion.div {...reveal}>
+					<m.div {...reveal}>
 						<div className="eyebrow">THE PEOPLE BEHIND THE CARE</div>
 						<h2>
 							The expertise you need.
@@ -289,12 +292,12 @@ export default function Home() {
 							Different specialties, one purpose: delivering the best possible
 							care for you.
 						</p>
-					</motion.div>
+					</m.div>
 					<div className="doctor-layout">
 						<div className="doctor-image">
 							<img
 								loading="lazy"
-								src="/medical-doctor.png"
+								src="/medical-doctor.webp"
 								alt="Doctor in a white coat with a stethoscope"
 							/>
 							<div>
@@ -323,12 +326,12 @@ export default function Home() {
 									</button>
 									<AnimatePresence initial={false}>
 										{specialty === i && (
-											<motion.div
+											<m.div
 												initial={{ height: 0, opacity: 0 }}
 												animate={{ height: "auto", opacity: 1 }}
 												exit={{ height: 0, opacity: 0 }}>
 												<p>{s.desc}</p>
-											</motion.div>
+											</m.div>
 										)}
 									</AnimatePresence>
 								</div>
@@ -393,13 +396,13 @@ export default function Home() {
 			<SiteFooter />
 			<AnimatePresence>
 				{detail && (
-					<motion.div
+					<m.div
 						className="modal-backdrop"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
 						onClick={() => setDetail(null)}>
-						<motion.div
+						<m.div
 							role="dialog"
 							aria-modal="true"
 							aria-labelledby="modal-title"
@@ -426,10 +429,10 @@ export default function Home() {
 									View Locations <ArrowUpRight size={17} />
 								</a>
 							</div>
-						</motion.div>
-					</motion.div>
+						</m.div>
+					</m.div>
 				)}
 			</AnimatePresence>
-		</>
+		</LazyMotion>
 	);
 }

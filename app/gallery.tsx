@@ -6,7 +6,7 @@ import uploadedPhotos from "./gallery-photos.json";
 const photos = [
 	...uploadedPhotos,
 	{
-		src: "/executive-team.png",
+		src: "/executive-team.webp",
 		alt: "The Executive Roleplay team gathered beneath the Vinewood sign in Los Santos",
 	},
 ];

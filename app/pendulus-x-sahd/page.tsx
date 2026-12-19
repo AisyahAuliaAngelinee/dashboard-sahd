@@ -21,16 +21,16 @@ const pitCrew = [
 ];
 
 const memberPhotos: Record<string, string> = {
-	"Jack Redfield": "/racing/jack-hd.png",
-	"Arynee Lee": "/racing/arynee-hd.png",
-	"Oka Gray": "/racing/oka-hd.png",
-	"August Gio": "/racing/august-hd.png",
-	"Halfeti Terenzi": "/racing/halfeti-hd.png",
-	"Leopold de Montegard": "/racing/leopold-hd.png",
+	"Jack Redfield": "/racing/jack-hd.webp",
+	"Arynee Lee": "/racing/arynee-hd.webp",
+	"Oka Gray": "/racing/oka-hd.webp",
+	"August Gio": "/racing/august-hd.webp",
+	"Halfeti Terenzi": "/racing/halfeti-hd.webp",
+	"Leopold de Montegard": "/racing/leopold-hd.webp",
 	"Anton Epson": "/racing/anton-epson.webp",
-	"Jaenab de Jongh": "/racing/jaenab-hd.png",
-	"Asta Montgomery": "/racing/asta-hd.png",
-	"Ivy Whitmore": "/racing/ivy-hd.png",
+	"Jaenab de Jongh": "/racing/jaenab-hd.webp",
+	"Asta Montgomery": "/racing/asta-hd.webp",
+	"Ivy Whitmore": "/racing/ivy-hd.webp",
 };
 function MemberCard({
 	name,

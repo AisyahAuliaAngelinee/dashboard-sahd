@@ -147,6 +147,8 @@ public/
 
 Untuk menambah foto, simpan foto dan thumbnail di `public/gallery/`, kemudian tambahkan `src` dan deskripsi `alt` pada `app/gallery-photos.json`. Thumbnail memakai nama file foto dengan akhiran `-thumb.webp`. Logo navbar dan favicon sama-sama memakai `public/sahd-logo.webp`.
 
+Setelah menambah atau mengganti gambar di `public/`, jalankan `node scripts/optimize-images.mjs` (pratinjau tanpa mengubah file: `--dry`). Script mengubah gambar menjadi WebP lossy dengan ukuran sesuai tampilan; PNG/JPG diganti `.webp` dan daftar referensi yang perlu diperbarui dicetak di akhir. Folder `public/human-atlas/`, `push-icon-*` dan thumbnail galeri tidak disentuh. Gambar yang diunggah di portal (lampiran dan avatar) dikompres ke WebP di browser sebelum dikirim, lewat `lib/image-compress.ts`.
+
 ## Aset dan atribusi
 
 Logo, screenshot permainan, serta foto tim disediakan untuk proyek ini. Beberapa portrait dan ilustrasi dibuat atau ditingkatkan dengan bantuan AI; catatan prompt tersedia pada folder aset terkait.

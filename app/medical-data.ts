@@ -4,7 +4,7 @@ export const facilities = [
 		title: "Emergency Room",
 		sub: "Responsive. Reliable. Always ready.",
 		tag: "01 / EMERGENCY",
-		image: "/facilities/emergency.jpg",
+		image: "/facilities/emergency.webp",
 		imageAlt:
 			"Emergency department with treatment stretchers and privacy curtains",
 		text: "Our emergency room is the first point of care for urgent cases. The medical team provides triage, stabilization, and observation to determine the next steps for each character.",
@@ -13,7 +13,7 @@ export const facilities = [
 		title: "Operating Room",
 		sub: "Precision in every procedure.",
 		tag: "02 / SURGERY",
-		image: "/facilities/operating.jpg",
+		image: "/facilities/operating.webp",
 		imageAlt:
 			"Operating theatre with surgical table and overhead surgical lights",
 		text: "A dedicated surgical suite with a sterile environment and equipment for surgical procedures. Surgeons work alongside the anesthesia team to deliver coordinated surgical.",
@@ -22,7 +22,7 @@ export const facilities = [
 		title: "Inpatient Room",
 		sub: "A peaceful space to recover.",
 		tag: "03 / RECOVERY",
-		image: "/facilities/reception.jpg",
+		image: "/facilities/reception.webp",
 		imageAlt: "Hospital reception desk and patient registration lobby",
 		text: "Comfortable inpatient rooms for recovery and observation. Our medical team conducts regular rounds and plans follow-up care before patients return to their daily activities.",
 	},
@@ -30,7 +30,7 @@ export const facilities = [
 		title: "Mortuary",
 		sub: "Care with dignity and respect.",
 		tag: "04 / FORENSIC",
-		image: "/facilities/mortuary.jpg",
+		image: "/facilities/mortuary.webp",
 		imageAlt:
 			"Autopsy room with stainless steel examination table and surgical lighting",
 		text: "A dedicated space for mortuary care, identification, and forensic examinations. Every procedure is handled professionally, with respect for each character and their story.",
