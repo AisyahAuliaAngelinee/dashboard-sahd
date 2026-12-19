@@ -44,7 +44,13 @@ export default function ConsultationChat({
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
     [connected, setConnected] = useState(false),
-    [hasNew, setHasNew] = useState(false);
+    [hasNew, setHasNew] = useState(false),
+    [peerTyping, setPeerTyping] = useState(false);
+  // Typing signals travel on the chat's realtime topic as broadcasts: nothing is stored.
+  const me = guest ? "civilian" : "doctor";
+  const channelRef = useRef<RealtimeChannel | undefined>(undefined),
+    typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    lastTypingSent = useRef(0);
   const list = useRef<HTMLDivElement>(null),
     follow = useRef(true),
     forceScroll = useRef(false),
@@ -61,6 +67,20 @@ export default function ConsultationChat({
     if (el) el.scrollTop = el.scrollHeight;
     follow.current = true;
     setHasNew(false);
+  }
+  // Keep the typing indicator in view when the reader is following the latest messages.
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (peerTyping && el && follow.current) el.scrollTop = el.scrollHeight;
+  }, [peerTyping]);
+  useEffect(() => () => clearTimeout(typingTimer.current), []);
+  function signalTyping(value: string) {
+    const now = Date.now();
+    if (cannotSend || !value.trim() || now - lastTypingSent.current < 2500) return;
+    lastTypingSent.current = now;
+    void channelRef.current
+      ?.send({ type: "broadcast", event: "typing", payload: { from: me } })
+      .catch(() => undefined);
   }
   useLayoutEffect(() => {
     if (follow.current || forceScroll.current) {
@@ -96,12 +116,21 @@ export default function ConsultationChat({
       });
       channel = client
         .channel(topic)
+        .on("broadcast", { event: "typing" }, ({ payload }) => {
+          if (!active || payload?.from === me) return;
+          setPeerTyping(true);
+          clearTimeout(typingTimer.current);
+          typingTimer.current = setTimeout(() => setPeerTyping(false), 4000);
+        })
         .on("broadcast", { event: "messages-changed" }, () => {
+          clearTimeout(typingTimer.current);
+          setPeerTyping(false);
           clearTimeout(debounce);
           debounce = setTimeout(() => void refresh(), 100);
         })
         .subscribe((status) => {
           if (!active) return;
+          channelRef.current = status === "SUBSCRIBED" ? channel : undefined;
           setConnected(status === "SUBSCRIBED");
           if (status === "SUBSCRIBED") void refresh();
         });
@@ -129,6 +158,7 @@ export default function ConsultationChat({
             if (channel && client) {
               void client.removeChannel(channel);
               channel = undefined;
+              channelRef.current = undefined;
               topic = "";
               setConnected(false);
             }
@@ -217,6 +247,7 @@ export default function ConsultationChat({
       });
       if (!r.ok) throw Error();
       setBody((current) => (current === sent ? "" : current));
+      lastTypingSent.current = 0;
       forceScroll.current = true;
       follow.current = true;
       scrollToLatest();
@@ -282,6 +313,20 @@ export default function ConsultationChat({
             <p>{m.body}</p>
           </article>
         ))}
+        {peerTyping && (
+          <div className="consultation-typing" aria-live="off">
+            <span className="consultation-typing-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>
+              {guest
+                ? t("Doctor is typing…", "Dokter sedang mengetik…")
+                : t("Patient is typing…", "Pasien sedang mengetik…")}
+            </span>
+          </div>
+        )}
       </div>
       {hasNew && (
         <button
@@ -336,7 +381,10 @@ export default function ConsultationChat({
               maxLength={2000}
               rows={3}
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                signalTyping(e.target.value);
+              }}
             />
           </label>
           <button

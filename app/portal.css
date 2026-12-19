@@ -9266,12 +9266,50 @@ html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar > [data-slot="tabs-tr
 	.portal .consultation-ticket-list { overscroll-behavior: auto; }
 }
 @media (max-width: 760px) {
-	/* Phones: one page scroll; the header sticks under the topbar (clip, unlike hidden, keeps sticky working). */
-	.portal .consultation-inbox { overflow: clip; }
-	.portal .consultation-inbox > .consultation-inbox-list,
-	.portal .consultation-ticket-list { overflow: visible; max-height: none; }
-	.portal .consultation-list-sticky { position: sticky; top: var(--topbar-bottom, 0px); box-shadow: 0 1px 0 var(--divider-strong, var(--line)); }
+	/* Phones: the inbox is exactly as tall as the screen under the topbar. The page scrolls by the title's
+	   height until the inbox docks under the topbar (data-docked, set in Consultations); from there the
+	   filter header stays put and only the conversation list scrolls. Before docking the list does not
+	   scroll, so a swipe over it moves the page instead. */
+	.portal .workspace:has(.consultation-inbox) { padding-bottom: 0; }
+	.portal .consultation-inbox,
+	.portal .consultation-inbox:not(:has(.consultation-details)) {
+		height: calc(100dvh - var(--topbar-bottom, 64px));
+		min-height: 360px;
+		grid-template-rows: minmax(0, 1fr);
+		grid-template-areas: "list";
+		overflow: hidden;
+	}
+	.portal .consultation-inbox[data-detail="true"] { grid-template-areas: "room"; }
+	.portal .consultation-inbox > .consultation-details { display: none; }
+	.portal .consultation-inbox > .consultation-inbox-list { display: flex; flex-direction: column; overflow: hidden; border-left: 0; border-right: 0; }
+	.portal .consultation-list-sticky { position: static; flex-shrink: 0; background: var(--canvas); box-shadow: none; }
+	.portal .consultation-list-sticky .consultation-list-head { padding-inline: 2px; }
+	.portal .consultation-list-sticky .consultation-inbox-search { margin-inline: 0; }
+	.portal .consultation-ticket-list { flex: 1; min-height: 0; max-height: none; overflow-y: hidden; padding-inline: 0; }
+	.portal .consultation-inbox[data-docked="true"] .consultation-ticket-list { overflow-y: auto; overscroll-behavior-y: auto; }
+
+	/* Conversation: only the messages scroll; the bar on top and the composer below stay in place. */
+	.portal .consultation-inbox > .consultation-room { min-height: 0; height: 100%; overflow: hidden; }
+	.portal .consultation-room .consultation-chat { flex: 1; min-height: 0; overflow: hidden; }
+	.portal .consultation-room .consultation-messages { flex: 1; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior-y: contain; }
+	.portal .consultation-room .consultation-chat > :is(form, .consultation-closed, .consultation-connection, [role="alert"]) { flex-shrink: 0; }
+	.portal .consultation-room-bar { flex-shrink: 0; }
+
+	/* Room bar: icon-only Complete, plus a Details button that opens the patient details sheet. */
+	.portal .consultation-room .consultation-complete { width: 38px; height: 38px; padding: 0; justify-content: center; gap: 0; }
+	.portal .consultation-room .consultation-complete-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+.portal .consultation-room-bar .consultation-details-toggle { display: inline-grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card-strong); color: var(--ink); }
+.portal .consultation-room-bar .consultation-details-toggle:hover { background: var(--featured); color: var(--featured-foreground); border-color: transparent; }
+/* Wider screens show the details pane itself, so the toggle is phones-only. */
+@media (min-width: 761px) { .portal .consultation-room-bar .consultation-details-toggle { display: none; } }
+.portal .consultation-room-loading { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.portal .consultation-room-loading .consultation-room-bar { min-height: 66px; }
+/* Patient details sheet (phones). */
+.portal.consultation-details-dialog { max-width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.portal.consultation-details-dialog .consultation-details { grid-area: auto; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 0; border: 0; background: transparent; }
+.portal.consultation-details-dialog .consultation-details-stats { grid-template-columns: minmax(0, 1fr); }
+.portal.consultation-details-dialog .consultation-details-stats > div { background: var(--card); }
 @media (min-width: 761px) {
 	/* The page scrolls by the title's height before the panes take over (see usePageFirstScroll). */
 	html:has(.portal .consultation-inbox) { overflow: auto; overscroll-behavior: auto; }
@@ -9397,3 +9435,12 @@ html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar > [data-slot="tabs-tr
 	.portal :is(.report-search, .plastic-report-search, .table-search) { width: 100%; }
 	.portal .report-list-tools { width: 100%; }
 }
+
+/* ==========================================================================
+   Unread consultation updates: a blinking red dot (.unread-blink, globals.css) on the sidebar's
+   Consultation item and on each conversation in the list, until the doctor opens it.
+   ========================================================================== */
+.portal [data-sidebar="menu-button"]:has(.sidebar-unread-blink) { position: relative; }
+.portal [data-sidebar="menu-button"] .sidebar-unread-blink { margin-left: auto; --unread-ring: transparent; }
+.portal [data-collapsible="icon"] [data-sidebar="menu-button"] .sidebar-unread-blink { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; margin: 0; }
+.portal .consultation-ticket-top .unread-blink { margin-left: auto; margin-right: 8px; align-self: center; --unread-ring: transparent; }

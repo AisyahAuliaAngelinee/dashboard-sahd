@@ -58,10 +58,12 @@ test("guest history is bounded, HttpOnly, scoped, and rejects malformed cookie t
   writes.length = 0;
   jar.set(session.consultationHistoryCookie, "invalid." + "a".repeat(64));
   assert.deepEqual(await session.guestTokens(), ["a".repeat(64)]);
-  for (let i = 1; i <= 10; i++)
-    await session.setGuestSession(i.toString(16).repeat(64));
-  assert.equal((await session.guestTokens()).length, 8);
-  assert.equal((await session.guestTokens())[0], "a".repeat(64));
+  // The inbox remembers the 20 most recent consultations on a device, newest first.
+  const token = (i) => i.toString(16).padStart(2, "0").repeat(32);
+  for (let i = 1; i <= 25; i++) await session.setGuestSession(token(i));
+  assert.equal((await session.guestTokens()).length, 20);
+  assert.equal((await session.guestTokens())[0], token(25));
+  assert.ok(!(await session.guestTokens()).includes(token(5)));
   for (const w of writes) {
     assert.equal(w.options.httpOnly, true);
     assert.equal(w.options.sameSite, "strict");

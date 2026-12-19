@@ -177,6 +177,10 @@ export default function PublicConsultationHub() {
 			});
 			if (!r.ok) throw Error();
 			setSelected(c);
+			// Opening the chat reads it: the red dot goes at once (the chat also reports the read).
+			setRows((old) =>
+				old.map((row) => (row.id === c.id ? { ...row, unread: 0 } : row)),
+			);
 			setConfirmClear(false);
 			setError("");
 		} catch {
@@ -219,7 +223,19 @@ export default function PublicConsultationHub() {
 		} catch {}
 		window.dispatchEvent(new Event("sahd-public-language"));
 	}
-	const unread = rows.reduce((n, c) => n + c.unread, 0);
+	// Only running chats notify; a completed chat can no longer change.
+	const pending = (c: Conversation) => !c.completedAt && c.unread > 0;
+	const unread = rows.reduce((n, c) => n + (pending(c) ? c.unread : 0), 0);
+	const doctorBadges = (doctors: string[]) =>
+		doctors.length > 0 && (
+			<span className="messaging-doctors">
+				{doctors.map((name) => (
+					<span key={name} className="messaging-doctor-badge">
+						{name}
+					</span>
+				))}
+			</span>
+		);
 	const errorText =
 		error === "restore"
 			? t(
@@ -291,7 +307,15 @@ export default function PublicConsultationHub() {
 							setSecret(
 								location.origin + "/consultation/dashboard#access=" + token,
 							);
-							void refresh();
+							// Add the new chat to this device's inbox next to the earlier ones (the chat route
+							// owns the inbox cookie), then reload the list.
+							void fetch("/api/public/consultation-chat", {
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({ action: "restore", token }),
+							})
+								.catch(() => undefined)
+								.finally(() => void refresh());
 						}}
 					/>
 				</DialogContent>
@@ -428,14 +452,17 @@ export default function PublicConsultationHub() {
 								<div className="messaging-thread-head">
 									<button
 										className="messaging-icon-button"
-										onClick={() => setSelected(null)}
+										onClick={() => {
+											setSelected(null);
+											void refresh();
+										}}
 										title={t("All consultations", "Semua konsultasi")}
 										aria-label={t("All consultations", "Semua konsultasi")}>
 										<ArrowLeft size={18} />
 									</button>
 									<div>
 										<h3>{specialtyLabel(selected.specialty, language)}</h3>
-										<p>{selected.doctors.join(", ")}</p>
+										{doctorBadges(selected.doctors)}
 										<small>
 											<CalendarClock size={12} aria-hidden="true" />
 											{schedule(selected.date, selected.time, language)}
@@ -474,19 +501,19 @@ export default function PublicConsultationHub() {
 													<strong>
 														{specialtyLabel(c.specialty, language)}
 													</strong>
-													<span>{c.doctors.join(", ")}</span>
+													{doctorBadges(c.doctors)}
 													<small>{schedule(c.date, c.time, language)}</small>
 												</span>
 												<span className="messaging-item-meta">
-													{c.unread > 0 ? (
+													{pending(c) ? (
 														<span
-															className="messaging-unread"
+															className="unread-blink"
+															role="status"
 															aria-label={t(
-																`${c.unread} new`,
-																`${c.unread} baru`,
-															)}>
-															{c.unread}
-														</span>
+																`${c.unread} new messages`,
+																`${c.unread} pesan baru`,
+															)}
+														/>
 													) : (
 														c.completedAt && (
 															<span className="messaging-status">

@@ -14,13 +14,15 @@ import {
   CalendarDays,
   FileText,
   Trash2,
+  Info,
 } from "lucide-react";
 import ConsultationChat from "./consultation-chat";
 import { usePortal } from "./provider";
 import { usePreferences } from "./preferences";
 import { usePageFirstScroll } from "./use-page-first-scroll";
 import { specialtyLabel } from "@/lib/civilian-consultation";
-import {ListSkeleton} from "@/components/portal/skeleton-handoff";
+import {ChatSkeleton, ListSkeleton} from "@/components/portal/skeleton-handoff";
+import {Skeleton} from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -42,7 +44,7 @@ type Request = {
   history_deleted_at: string | null;
 };
 export default function Consultations({ detailId: initialId }: { detailId?: string }) {
-  const { mode, notices } = usePortal(),
+  const { mode, notices, markConsultationRead } = usePortal(),
     { language } = usePreferences(),
     t = (en: string, id: string) => (language === "id" ? id : en);
   const loaded = useRef(false);
@@ -57,6 +59,7 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
     [sort, setSort] = useState("newest"),
     [confirm, setConfirm] = useState(false),
     [completing, setCompleting] = useState(false),
+    [showDetails, setShowDetails] = useState(false),
     [detailId, setDetailId] = useState<string | undefined>(initialId);
   // Choosing a conversation only swaps the room and updates the URL; the page itself is not re-rendered.
   useEffect(() => {
@@ -67,6 +70,37 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
+  // Phones: the inbox is exactly as tall as the screen under the topbar. The page scrolls until the
+  // inbox meets the topbar ("docked"); only then does the conversation list scroll on its own, so a
+  // swipe over the list first moves the page title away instead of the list.
+  useEffect(() => {
+    const el = inboxRef.current;
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-bottom")) || 0;
+      el.dataset.docked = String(el.getBoundingClientRect().top - limit <= 1);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+  // Phones: an opened conversation fills the screen under the topbar, so the composer stays in view.
+  useEffect(() => {
+    setShowDetails(false);
+    const el = inboxRef.current;
+    if (!detailId || !el || !window.matchMedia("(max-width: 760px)").matches) return;
+    const limit = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-bottom")) || 0;
+    const gap = el.getBoundingClientRect().top - limit;
+    if (gap > 1) window.scrollTo({ top: window.scrollY + gap, behavior: "instant" });
+  }, [detailId]);
   const open = (event: React.MouseEvent<HTMLAnchorElement>, id?: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
@@ -97,6 +131,16 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
       active = false;
     };
   }, [mode, notices]);
+  // Conversations with an update the doctor has not opened yet (their message notifications are unread).
+  const unreadIds = new Set(
+    notices
+      .filter((n) => !n.read && n.href.startsWith("/consultations/"))
+      .map((n) => n.href.slice("/consultations/".length)),
+  );
+  const openedUnread = !!detailId && unreadIds.has(detailId);
+  useEffect(() => {
+    if (detailId && openedUnread) markConsultationRead(detailId);
+  }, [detailId, openedUnread, markConsultationRead]);
   const detail = rows.find((r) => r.id === detailId);
   const shown = rows
     .filter(
@@ -159,6 +203,84 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
       setCompleting(false);
     }
   }
+  const detailsBody = detail && (
+    <>
+      <div className="consultation-details-person">
+        <span className="consultation-avatar" aria-hidden="true">
+          {initials(detail.name)}
+        </span>
+        <div>
+          <strong>{detail.name}</strong>
+          <small>
+            Discord · {detail.discord_username || detail.discord_id}
+          </small>
+        </div>
+      </div>
+      <dl className="consultation-details-stats">
+        <div>
+          <dt>
+            <CircleDot size={15} />
+            Status
+          </dt>
+          <dd data-completed={!!detail.completed_at}>
+            {detail.completed_at
+              ? t("Completed", "Selesai")
+              : t("Active", "Aktif")}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <CalendarDays size={15} />
+            {t("Schedule", "Jadwal")}
+          </dt>
+          <dd>
+            {detail.appointment_date} · {detail.appointment_time.slice(0, 5)} WIB
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <Stethoscope size={15} />
+            {t("Requested specialist", "Spesialis yang dituju")}
+          </dt>
+          <dd>{specialtyLabel(detail.specialty, language)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Clock size={15} />
+            {t("Requested", "Diajukan")}
+          </dt>
+          <dd>
+            {new Date(detail.created_at).toLocaleString(
+              language === "id" ? "id-ID" : "en-GB",
+              { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
+            )}
+          </dd>
+        </div>
+      </dl>
+      <div className="consultation-details-section">
+        <h3>
+          <FileText size={15} />
+          {t("Consultation request", "Permintaan konsultasi")}
+        </h3>
+        <p>{detail.complaint}</p>
+      </div>
+      {detail.history_delete_at && (
+        <div className="consultation-details-section">
+          <h3>
+            <Trash2 size={15} />
+            {t("History deletion", "Penghapusan riwayat")}
+          </h3>
+          <p>
+            {new Date(detail.history_delete_at).toLocaleString(
+              language === "id" ? "id-ID" : "en-GB",
+              { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
+            )}{" "}
+            WIB
+          </p>
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="consultation-page consultation-workspace">
       <div className="consultation-heading">
@@ -315,6 +437,13 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
                 <span className="consultation-ticket-text">
                   <span className="consultation-ticket-top">
                     <strong>{row.name}</strong>
+                    {!row.completed_at && row.id !== detailId && unreadIds.has(row.id) && (
+                      <span
+                        className="unread-blink"
+                        role="status"
+                        aria-label={t("New messages", "Pesan baru")}
+                      />
+                    )}
                     <time>{row.appointment_time.slice(0, 5)}</time>
                   </span>
                   <span className="consultation-ticket-bottom">
@@ -367,14 +496,27 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
                   </span>
                 </div>
                 <button
+                  type="button"
+                  className="consultation-details-toggle"
+                  aria-label={t("Patient details", "Detail pasien")}
+                  title={t("Patient details", "Detail pasien")}
+                  onClick={() => setShowDetails(true)}
+                >
+                  <Info size={17} />
+                </button>
+                <button
                   className="consultation-complete"
                   disabled={!!detail.completed_at || completing}
                   onClick={() => setConfirm(true)}
+                  aria-label={detail.completed_at ? t("Completed", "Selesai") : t("Mark as Complete", "Tandai selesai")}
+                  title={detail.completed_at ? t("Completed", "Selesai") : t("Mark as Complete", "Tandai selesai")}
                 >
                   <CheckCheck size={17} />
-                  {detail.completed_at
-                    ? t("Completed", "Selesai")
-                    : t("Mark as Complete", "Tandai selesai")}
+                  <span className="consultation-complete-label">
+                    {detail.completed_at
+                      ? t("Completed", "Selesai")
+                      : t("Mark as Complete", "Tandai selesai")}
+                  </span>
                 </button>
               </div>
               <ConsultationChat
@@ -397,6 +539,14 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
                 }}
               />
             </>
+          ) : loading && detailId ? (
+            <div className="consultation-room-loading" aria-busy="true" aria-label={t("Loading consultation", "Memuat konsultasi")}>
+              <div className="consultation-room-bar">
+                <Skeleton className="h-5 w-5 rounded-full" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+              <ChatSkeleton />
+            </div>
           ) : (
             <div className="consultation-room-empty">
               <MessageCircle size={36} />
@@ -419,83 +569,19 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
             className="consultation-details"
             aria-label={t("Patient details", "Detail pasien")}
           >
-            <div className="consultation-details-person">
-              <span className="consultation-avatar" aria-hidden="true">
-                {initials(detail.name)}
-              </span>
-              <div>
-                <strong>{detail.name}</strong>
-                <small>
-                  Discord · {detail.discord_username || detail.discord_id}
-                </small>
-              </div>
-            </div>
-            <dl className="consultation-details-stats">
-              <div>
-                <dt>
-                  <CircleDot size={15} />
-                  Status
-                </dt>
-                <dd data-completed={!!detail.completed_at}>
-                  {detail.completed_at
-                    ? t("Completed", "Selesai")
-                    : t("Active", "Aktif")}
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <CalendarDays size={15} />
-                  {t("Schedule", "Jadwal")}
-                </dt>
-                <dd>
-                  {detail.appointment_date} · {detail.appointment_time.slice(0, 5)} WIB
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <Stethoscope size={15} />
-                  {t("Requested specialist", "Spesialis yang dituju")}
-                </dt>
-                <dd>{specialtyLabel(detail.specialty, language)}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Clock size={15} />
-                  {t("Requested", "Diajukan")}
-                </dt>
-                <dd>
-                  {new Date(detail.created_at).toLocaleString(
-                    language === "id" ? "id-ID" : "en-GB",
-                    { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <div className="consultation-details-section">
-              <h3>
-                <FileText size={15} />
-                {t("Consultation request", "Permintaan konsultasi")}
-              </h3>
-              <p>{detail.complaint}</p>
-            </div>
-            {detail.history_delete_at && (
-              <div className="consultation-details-section">
-                <h3>
-                  <Trash2 size={15} />
-                  {t("History deletion", "Penghapusan riwayat")}
-                </h3>
-                <p>
-                  {new Date(detail.history_delete_at).toLocaleString(
-                    language === "id" ? "id-ID" : "en-GB",
-                    { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" },
-                  )}{" "}
-                  WIB
-                </p>
-              </div>
-            )}
+            {detailsBody}
           </aside>
         )}
       </div>
+      <Dialog open={showDetails && !!detail} onOpenChange={setShowDetails}>
+        <DialogContent className="portal consultation-details-dialog">
+          <DialogTitle>{t("Patient details", "Detail pasien")}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {t("Patient and consultation information.", "Informasi pasien dan konsultasi.")}
+          </DialogDescription>
+          <div className="consultation-workspace consultation-details">{detailsBody}</div>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={confirm}
         onOpenChange={(value) => {

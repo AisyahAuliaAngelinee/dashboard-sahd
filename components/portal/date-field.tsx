@@ -1,7 +1,8 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
-import {AnimatePresence, motion} from 'framer-motion';
+import {motion} from 'framer-motion';
 import {CalendarIcon, Clock} from 'lucide-react';
+import {autoUpdate, flip, offset, shift, size, useDismiss, useFloating, useInteractions} from '@floating-ui/react';
 import {Calendar} from '@/components/ui/calendar';
 import {Button} from '@/components/ui/button';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
@@ -20,6 +21,47 @@ export function PickerMotion({children}: {children: React.ReactNode}) {
 		<motion.div initial={{opacity: 0, y: -6, scale: 0.98}} animate={{opacity: 1, y: 0, scale: 1}} transition={{duration: 0.16, ease: 'easeOut'}}>
 			{children}
 		</motion.div>
+	);
+}
+
+/**
+ * The "inline" pickers used inside modal dialogs: the panel floats under its trigger like a select
+ * instead of pushing the form down. It is not portaled (a modal dialog blocks clicks outside itself),
+ * and it uses fixed positioning so the dialog's scroll area does not clip it.
+ */
+function useDialogPicker(open: boolean, setOpen: (open: boolean) => void) {
+	const {refs, floatingStyles, context} = useFloating({
+		open,
+		onOpenChange: setOpen,
+		strategy: 'fixed',
+		placement: 'bottom-start',
+		transform: false,
+		whileElementsMounted: autoUpdate,
+		middleware: [
+			offset(6),
+			flip({padding: 12}),
+			shift({padding: 12}),
+			size({
+				padding: 12,
+				apply({availableHeight, rects, elements}) {
+					elements.floating.style.maxHeight = `${Math.max(200, Math.floor(availableHeight))}px`;
+					elements.floating.style.minWidth = `${Math.round(rects.reference.width)}px`;
+				},
+			}),
+		],
+	});
+	const {getReferenceProps, getFloatingProps} = useInteractions([useDismiss(context)]);
+	return {refs, floatingStyles, getReferenceProps, getFloatingProps};
+}
+
+function DialogPickerPanel({open, picker, className, panelRef, children}: {open: boolean; picker: ReturnType<typeof useDialogPicker>; className: string; panelRef?: React.Ref<HTMLDivElement>; children: React.ReactNode}) {
+	if (!open) return null;
+	return (
+		<div ref={picker.refs.setFloating} style={picker.floatingStyles} className="picker-floating" {...picker.getFloatingProps()}>
+			<motion.div ref={panelRef} className={`picker-inline-panel ${className}`} initial={{opacity: 0, y: -4}} animate={{opacity: 1, y: 0}} transition={{duration: 0.14, ease: 'easeOut'}}>
+				{children}
+			</motion.div>
+		</div>
 	);
 }
 
@@ -52,6 +94,7 @@ export function DateField({
 	className?: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const picker = useDialogPicker(open, setOpen);
 	const date = parseIso(value);
 	const from = min ? parseIso(min) : undefined,
 		to = max ? parseIso(max) : undefined;
@@ -75,18 +118,14 @@ export function DateField({
 	const text = date ? date.toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}) : placeholder;
 	if (inline)
 		return (
-			<div className="picker-inline">
-				<Button type="button" variant="outline" className={`report-date-trigger date-field-trigger ${className}`} data-empty={!value} aria-label={label} aria-expanded={open} onClick={() => setOpen(o => !o)}>
+			<div className="picker-inline" ref={picker.refs.setReference} {...picker.getReferenceProps()}>
+				<Button type="button" variant="outline" className={`report-date-trigger date-field-trigger ${className}`} data-empty={!value} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
 					<CalendarIcon size={16} />
 					<span>{text}</span>
 				</Button>
-				<AnimatePresence initial={false}>
-					{open && (
-						<motion.div key="calendar" className="picker-inline-panel report-calendar-popup" initial={{opacity: 0, height: 0}} animate={{opacity: 1, height: 'auto'}} exit={{opacity: 0, height: 0}} transition={{duration: 0.2}}>
-							{calendar}
-						</motion.div>
-					)}
-				</AnimatePresence>
+				<DialogPickerPanel open={open} picker={picker} className="report-calendar-popup">
+					{calendar}
+				</DialogPickerPanel>
 				{name && <input type="hidden" name={name} value={value} required={required} />}
 			</div>
 		);
@@ -148,6 +187,7 @@ export function TimeField({value, onChange, label, name, seconds = false, inline
 /** Hour and minute columns that expand inside the page (for modal dialogs, where popovers cannot open). */
 function InlineTime({value, onChange, label, name}: {value: string; onChange: (value: string) => void; label: string; name?: string}) {
 	const [open, setOpen] = useState(false);
+	const picker = useDialogPicker(open, setOpen);
 	const [h = '', m = ''] = value.split(':');
 	const panel = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -163,20 +203,16 @@ function InlineTime({value, onChange, label, name}: {value: string; onChange: (v
 		</div>
 	);
 	return (
-		<div className="picker-inline">
-			<Button type="button" variant="outline" className="report-date-trigger date-field-trigger" data-empty={!value} aria-label={label} aria-expanded={open} onClick={() => setOpen(o => !o)}>
+		<div className="picker-inline" ref={picker.refs.setReference} {...picker.getReferenceProps()}>
+			<Button type="button" variant="outline" className="report-date-trigger date-field-trigger" data-empty={!value} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
 				<Clock size={16} />
 				<span>{h && m ? `${h}:${m}` : '--:--'}</span>
 			</Button>
-			<AnimatePresence initial={false}>
-				{open && (
-					<motion.div key="time" ref={panel} className="picker-inline-panel time-inline" initial={{opacity: 0, height: 0}} animate={{opacity: 1, height: 'auto'}} exit={{opacity: 0, height: 0}} transition={{duration: 0.2}}>
-						{column('Jam', 24, h, v => `${v}:${m || '00'}`)}
-						<span className="time-field-sep">:</span>
-						{column('Menit', 60, m, v => `${h || '00'}:${v}`)}
-					</motion.div>
-				)}
-			</AnimatePresence>
+			<DialogPickerPanel open={open} picker={picker} className="time-inline" panelRef={panel}>
+				{column('Jam', 24, h, v => `${v}:${m || '00'}`)}
+				<span className="time-field-sep">:</span>
+				{column('Menit', 60, m, v => `${h || '00'}:${v}`)}
+			</DialogPickerPanel>
 			{name && <input type="hidden" name={name} value={h && m ? `${h}:${m}` : ''} />}
 		</div>
 	);
