@@ -6,6 +6,7 @@ import {
 	HeartPulse,
 	Flame,
 	ArrowUpRight,
+	LockKeyhole,
 	Menu,
 	X,
 } from "lucide-react";
@@ -60,7 +61,7 @@ export function SiteHeader() {
  <a href="/consultation" onClick={e=>{e.preventDefault();window.dispatchEvent(new Event('sahd-open-consultation'))}}>{t('Consultation','Konsultasi')}</a>
  <a href="/#doctors">{t('Doctors','Dokter')}</a>
  </div></details>
-					<div className="mobile-nav-actions"><Link href="/login" onClick={() => setMenu(false)}>Portal <ArrowUpRight size={16}/></Link><a href="/#locations" onClick={() => setMenu(false)}>Visit Us <ArrowUpRight size={16}/></a></div>
+					<div className="mobile-nav-actions"><a href="/#locations" onClick={() => setMenu(false)}>Visit Us <ArrowUpRight size={16}/></a></div>
 					<details
 						className="division-menu"
 						ref={divisionMenu}
@@ -107,9 +108,6 @@ export function SiteHeader() {
 					<a className="nav-cta" href="/#locations">
 						Visit Us <ArrowUpRight size={16} />
 					</a>
-					<Link className="nav-cta portal-cta" href="/login">
-						Portal <ArrowUpRight size={16} />
-					</Link>
 				</div>
 				<button
 					className="menu-toggle"
@@ -142,6 +140,10 @@ export function SiteFooter() {
 			<div className="footer-links" aria-label="More pages">
 				<Gallery />
 				<a href="/pendulus-x-sahd">Pendulus X SAHD</a>
+				{/* Staff entry kept low-key in the footer so public visitors are not drawn to it. */}
+				<Link className="footer-portal" href="/login">
+					<LockKeyhole size={11} aria-hidden="true" /> Staff Portal
+				</Link>
 			</div>
 			<span className="footer-sign">
 				DEDICATED TO LIFE. <Plus size={13} />

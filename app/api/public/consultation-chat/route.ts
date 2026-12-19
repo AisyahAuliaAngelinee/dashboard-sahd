@@ -126,16 +126,17 @@ export async function POST(request: Request) {
         { error: "Tautan tidak valid." },
         { status: 400, headers },
       );
-    const { error } = await c.rpc("read_civilian_conversation", {
+    const { data, error } = await c.rpc("read_civilian_conversation", {
       token_hash: hashGuestToken(b.token),
     });
-    if (error)
+    if (error || !data)
       return Response.json(
         { error: "Tautan tidak valid atau sudah kedaluwarsa." },
         { status: 404, headers },
       );
     await setGuestSession(b.token);
-    return Response.json({ ok: true }, { headers });
+    // The id lets the widget open the restored chat directly.
+    return Response.json({ ok: true, id: data.id }, { headers });
   }
   const hash = await guestHash();
   if (!hash)
