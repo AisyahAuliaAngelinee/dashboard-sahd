@@ -61,7 +61,11 @@ export function AttachmentActions({
 		}
 	}
 	function addLink(e: React.FormEvent) {
+		// The dialog is portalled to <body>, but React still bubbles its submit up the component
+		// tree: without stopPropagation it reaches the report's own <form onSubmit={save}> and
+		// saves the report before the new attachment is in the draft.
 		e.preventDefault();
+		e.stopPropagation();
 		const href = safeAttachmentLink(url.trim());
 		if (!href) {
 			setError('Gunakan link HTTP atau HTTPS yang valid.');
@@ -94,6 +98,7 @@ export function AttachmentActions({
 					accept={accept}
 					aria-label={uploadLabel}
 					onChange={e => {
+						e.stopPropagation();
 						const files = Array.from(e.target.files || []);
 						e.target.value = '';
 						if (!files.length) return;
