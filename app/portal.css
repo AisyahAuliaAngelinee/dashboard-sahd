@@ -9191,3 +9191,205 @@ html[data-sahd-theme="dark"] .portal .anatomy-learn-tabbar > [data-slot="tabs-tr
 .portal .anatomy-learn-media button[data-slot="switch"] { min-height: 0; padding: 0; border-radius: 999px; box-shadow: none; flex: none; }
 .portal .anatomy-learn-media button[data-slot="switch"][data-state="unchecked"] { background: var(--input, #cfd8df); border-color: transparent; }
 .portal .anatomy-learn-media button[data-slot="switch"][data-state="checked"] { background: var(--primary, #135d97); border-color: transparent; }
+
+/* ==========================================================================
+   Responsive guard: nothing in the portal may bleed past its card or the viewport.
+   ========================================================================== */
+.portal .portal-body,
+.portal .workspace { min-width: 0; }
+
+/* Topbar: right-hand controls never shrink below their icons; the search and
+   preference buttons fold away first when the sidebar leaves little room. */
+.portal .topbar { min-width: 0; }
+.portal .topbar-date { min-width: 0; }
+.portal .topbar > .ml-auto > * { flex-shrink: 0; }
+@media (min-width: 1001px) {
+	.portal .topbar > .ml-auto > .account-trigger { flex-shrink: 1; min-width: 76px; }
+}
+.portal .topbar .account-trigger > .avatar,
+.portal .topbar .account-chevron { flex-shrink: 0; }
+.portal .topbar .account-copy { min-width: 0; overflow: hidden; }
+@media (max-width: 1180px) {
+	.portal .topbar .searchtrigger { flex: 0 0 var(--topbar-control); width: var(--topbar-control); padding: 0 !important; justify-content: center; }
+	.portal .topbar .searchtrigger span,
+	.portal .topbar .searchtrigger kbd { display: none; }
+}
+@media (max-width: 960px) {
+	.portal-shell .topbar .desktop-preference,
+	.portal .topbar .demo-note { display: none; }
+	.portal.account-dropdown .mobile-account-preference { display: flex; align-items: center; gap: 10px; }
+}
+
+/* Page headings wrap their action button under the title instead of pushing it off-screen. */
+.portal .page-heading { flex-wrap: wrap; min-width: 0; }
+.portal .page-heading > * { min-width: 0; max-width: 100%; }
+.portal .page-heading > div:first-child { flex: 1 1 220px; }
+
+/* Filters: a date-range trigger is never wider than the column it sits in. */
+.portal .report-range-trigger { max-width: 100%; min-width: 0; overflow: hidden; }
+.portal .table-filters .report-range-trigger { min-width: min(220px, 100%); }
+
+/* Dashboard toolbar: the reference-date picker wraps to its own line rather than overflowing the card. */
+.portal .dash-toolbar > * { min-width: 0; max-width: 100%; }
+.portal .dash-date { flex-shrink: 0; max-width: 100%; }
+.portal .dash-date > span { white-space: nowrap; }
+.portal .dash-date :is(.date-field-trigger, .report-range-trigger) { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.portal .dash-performance .member-performance-filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.portal .dash-performance .member-performance-filters > * { white-space: nowrap; overflow: hidden; }
+/* Dashboard tabs have a fixed height, so they scroll sideways instead of wrapping onto the content below. */
+.portal .dash-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.portal .dash-tabs::-webkit-scrollbar { display: none; }
+.portal .dash-tabs > [data-slot="tabs-trigger"] { flex-shrink: 0; white-space: nowrap; }
+/* Latest-announcement card: on narrow phones the icon gives its room to the title. */
+.portal a.announcement h3 { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+	.portal a.announcement { padding: 16px; gap: 10px; }
+	.portal a.announcement > .stat-icon { display: none; }
+	.portal .dash-tabs > [data-slot="tabs-trigger"] { padding: 0 10px !important; }
+}
+.portal .dash-toolbar .report-select-trigger.dash-sort-select { min-width: min(190px, 100%); max-width: 100%; }
+.portal .topbar .account-badges .badge { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ==========================================================================
+   Consultation room scrolling: the page title scrolls away until the inbox's top divider meets the
+   topbar; from there the filter header stays put and only the chat list keeps scrolling.
+   ========================================================================== */
+.portal .consultation-list-sticky { z-index: 3; background: var(--card-strong); }
+@media (min-width: 761px) {
+	/* Exactly as tall as the screen under the topbar, so the page can only scroll by the title's height. */
+	.portal .consultation-inbox,
+	.portal .consultation-inbox:not(:has(.consultation-details)) { height: calc(100dvh - var(--topbar-bottom, 88px)); min-height: 480px; }
+	.portal .consultation-ticket-list { overscroll-behavior: auto; }
+}
+@media (max-width: 760px) {
+	/* Phones: one page scroll; the header sticks under the topbar (clip, unlike hidden, keeps sticky working). */
+	.portal .consultation-inbox { overflow: clip; }
+	.portal .consultation-inbox > .consultation-inbox-list,
+	.portal .consultation-ticket-list { overflow: visible; max-height: none; }
+	.portal .consultation-list-sticky { position: sticky; top: var(--topbar-bottom, 0px); box-shadow: 0 1px 0 var(--divider-strong, var(--line)); }
+}
+@media (min-width: 761px) {
+	/* The page scrolls by the title's height before the panes take over (see usePageFirstScroll). */
+	html:has(.portal .consultation-inbox) { overflow: auto; overscroll-behavior: auto; }
+}
+
+/* ==========================================================================
+   Smooth scrolling on phones: momentum scrolling everywhere, smooth anchor/programmatic scrolls,
+   and no live blur behind the sticky topbar (re-blurring every frame makes scrolling stutter).
+   ========================================================================== */
+@media (max-width: 767px) {
+	html:has(.portal-shell) { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+	.portal-shell, .portal-shell * { -webkit-overflow-scrolling: touch; }
+	.portal .topbar,
+	html[data-sahd-theme="dark"] .portal .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--canvas); }
+	.portal .workspace { overscroll-behavior-x: none; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+	html:has(.portal-shell) { scroll-behavior: auto; }
+}
+
+/* ==========================================================================
+   Surgery & plastic surgery reports on phones.
+   ========================================================================== */
+@media (max-width: 1050px) {
+	/* Stacked studio: panels grow with their content. The old viewport-tall cap let the plastic form spill
+	   out of its card and slide under the preview card that follows it. */
+	.portal .report-studio > .fire-report-form,
+	.portal .report-studio > .fire-report-preview { max-height: none; }
+}
+@media (max-width: 767px) {
+	.portal .report-studio { gap: 14px; margin-top: 14px; }
+
+	/* Step tabs: three equal columns on one line, scrolling with the page. */
+	.portal .medical-reports .report-steps,
+	.portal .report-studio .report-studio-editor .report-steps {
+		position: static;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0;
+		flex-wrap: nowrap;
+	}
+	.portal .report-studio .report-studio-editor .report-steps { margin: 0 -16px; padding: 6px 8px 0; border-radius: 24px 24px 0 0; }
+	.portal .medical-reports .report-steps button { justify-content: center; gap: 6px; padding: 10px 4px 12px; font-size: 12px; white-space: nowrap; min-width: 0; }
+	.portal .medical-reports .report-steps button b { width: 20px; height: 20px; flex-shrink: 0; }
+
+	/* Continue / Back / Generate preview / Save report sit at the end of the form instead of following the scroll. */
+	.portal .report-studio > .fire-report-form > button[type="submit"],
+	.portal .report-studio .report-studio-editor .report-case > .report-primary,
+	.portal .report-studio .report-studio-editor .report-actions,
+	.portal .report-preview-layout > .report-export {
+		position: static;
+		margin: 8px 0 20px;
+	}
+	.portal .report-studio .report-studio-editor .report-actions,
+	.portal .report-preview-layout > .report-export { padding: 0; background: none; }
+	.portal .report-studio .report-studio-editor .report-actions { margin: 8px 0 20px; }
+	.portal .report-studio > .fire-report-form > button[type="submit"],
+	.portal .report-studio .report-studio-editor .report-case > .report-primary { padding: 12px 18px; border-radius: 12px; background-clip: border-box; }
+
+	/* Live preview: hidden for the surgery studio (step 3 has the editable preview); the plastic card keeps
+	   only its export actions. */
+	.portal .report-studio:has(> .report-studio-editor) > .fire-report-preview { display: none; }
+	.portal .report-studio > .fire-report-preview > .report-preview-frame { display: none; }
+	.portal .report-studio > .fire-report-preview { padding: 14px 16px; }
+
+	/* Editable preview keeps its page width; the document scrolls sideways inside its frame while the
+	   toolbar stays in view. */
+	.portal .report-preview-layout .report-preview-document { width: 100% !important; }
+	.portal .report-preview-layout .report-rich-editor > :not(.report-editor-toolbar) { overflow-x: auto; overscroll-behavior-x: contain; }
+	.portal .report-preview-layout .report-rich-editor .tiptap,
+	html[data-sahd-theme="dark"] .portal .report-preview-layout .report-rich-editor .tiptap { width: 794px; min-width: 794px; max-width: none; padding: 36px 44px; overflow-x: visible; }
+	.portal .report-preview-layout .report-editor-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
+
+/* ==========================================================================
+   Search bars: one field style everywhere. The frame carries the border, background and focus ring;
+   the input inside is transparent and fills it, so no inner white box or mismatched height shows.
+   ========================================================================== */
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search) {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	height: var(--field-height, 42px);
+	min-height: var(--field-height, 42px);
+	padding: 0 14px;
+	border: 1px solid var(--line);
+	border-radius: var(--field-radius, 12px);
+	background: var(--card-strong, #fff);
+	color: var(--muted-ink);
+	cursor: text;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search) > svg { flex-shrink: 0; color: var(--muted-ink); }
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search) input {
+	flex: 1;
+	min-width: 0;
+	width: auto !important;
+	height: 100% !important;
+	min-height: 0 !important;
+	max-height: 100% !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	outline: none !important;
+	color: var(--ink);
+	font: 400 14px/1 "DM Sans", sans-serif;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search) input::placeholder { color: var(--muted-ink); opacity: 0.85; font-weight: 400; }
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search) input::-webkit-search-cancel-button { cursor: pointer; }
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search):hover { border-color: color-mix(in srgb, var(--primary) 30%, var(--line)); }
+.portal :is(.report-search, .plastic-report-search, .table-search, .consultation-inbox-search, .consent-picker-search, .anatomy-gallery-search):focus-within {
+	border-color: var(--primary);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+/* Phones: table searches take the full width of their card. */
+@media (max-width: 767px) {
+	.portal :is(.report-search, .plastic-report-search, .table-search) { width: 100%; }
+	.portal .report-list-tools { width: 100%; }
+}

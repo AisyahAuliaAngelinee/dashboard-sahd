@@ -199,13 +199,8 @@ function Sidebar({
   }
 
   if (isMobile) {
+    // Phones: no permanent icon rail; the sidebar lives in a drawer opened from the topbar burger.
     return (<>
-      <div className="sahd-mobile-rail-gap" aria-hidden="true"/>
-      {!openMobile&&<div className="group sahd-mobile-rail" data-collapsible="icon" data-state="collapsed" data-sidebar="sidebar">
-       <Highlight enabled={false} hover controlledItems mode="parent" containerClassName="h-full">
-        <div data-slot="sidebar-inner" className="flex h-full w-full flex-col">{children}</div>
-       </Highlight>
-      </div>}
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
           data-sidebar="sidebar"

@@ -18,7 +18,7 @@ import {
 import ConsultationChat from "./consultation-chat";
 import { usePortal } from "./provider";
 import { usePreferences } from "./preferences";
-import { useViewportFill } from "./use-viewport-fill";
+import { usePageFirstScroll } from "./use-page-first-scroll";
 import { specialtyLabel } from "@/lib/civilian-consultation";
 import {ListSkeleton} from "@/components/portal/skeleton-handoff";
 import {
@@ -47,7 +47,7 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
     t = (en: string, id: string) => (language === "id" ? id : en);
   const loaded = useRef(false);
   const inboxRef = useRef<HTMLDivElement>(null);
-  useViewportFill(inboxRef);
+  usePageFirstScroll(inboxRef);
   const [rows, setRows] = useState<Request[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -248,6 +248,7 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
           className="consultation-inbox-list"
           aria-label={t("Consultations", "Konsultasi")}
         >
+          <div className="consultation-list-sticky">
           <div className="consultation-list-head">
             <h2>
               {specialty
@@ -291,6 +292,7 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+          </div>
           <div className="consultation-ticket-list">
           {loading ? (
             <ListSkeleton rows={6} />
