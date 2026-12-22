@@ -12,6 +12,8 @@ export async function checkDiscordMembership(discordId:string|undefined,config:D
   const member=await response.json();
   if(member.user?.id!==discordId||!Array.isArray(member.roles)||!member.roles.every((role:unknown)=>typeof role==='string'))return {allowed:false,reason:'discord_verification_unavailable'};
   if(member.pending===true)return {allowed:false,reason:'discord_not_member'};
-  return member.roles.includes(config.patientRoleId)?{allowed:false,reason:'discord_patient'}:{allowed:true,roleIds:member.roles};
+  // Patient is denied only when it is the member's sole role; any other server role (Medical Student, Medical Service, ...) still grants entry.
+  const patientOnly=member.roles.includes(config.patientRoleId)&&member.roles.every((role:string)=>role===config.patientRoleId);
+  return patientOnly?{allowed:false,reason:'discord_patient'}:{allowed:true,roleIds:member.roles};
  }catch{return {allowed:false,reason:'discord_verification_unavailable'}}
 }
