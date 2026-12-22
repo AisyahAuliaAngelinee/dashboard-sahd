@@ -2,18 +2,54 @@
 
 ## Discord OAuth login gate
 
-The login request asks for `guilds.members.read`. The server exchanges the Supabase OAuth code, then calls Discord's `GET /users/@me/guilds/{guild.id}/member` with the provider access token. The returned member ID must match the authenticated Discord identity. A matching Visitor role denies access even if other roles are present. Unknown members are denied. Timeouts, expired tokens, missing scopes, incomplete configuration, or invalid responses deny verification rather than grant access.
+The login request asks for `guilds.members.read`. The server exchanges the Supabase OAuth code, then calls Discord's `GET /users/@me/guilds/{guild.id}/member` with the provider access token. The returned member ID must match the authenticated Discord identity. Every real login is verified; there is no switch to turn the gate off. Unknown members and members with incomplete membership screening are denied. Timeouts, expired tokens, missing scopes, incomplete configuration, or invalid responses deny verification rather than grant access.
 
-Set server-only environment variables in both local development and Vercel:
+### Who may log in
 
-- `DISCORD_MEMBERSHIP_REQUIRED=true` only after configuration and a real login test are ready.
+- A member with the Patient role (`1338835105841676322`) is denied **unless** they also hold a SAHD staff role. Example: Patient + Medical Student is permitted; Patient alone, or Patient + a non-staff role such as Booster, is denied.
+- A member without the Patient role is permitted.
+- A member holding both Medical Service and Fire Department is denied until staff correct their division.
+
+The staff role list lives in two places that must stay in sync: `STAFF_ROLE_IDS` in `lib/discord-membership.ts` (application check) and `register_verified_discord_session` in `supabase/migrations/043_discord_staff_roles.sql` (database check). When a Discord role is added or removed, update both, then run the changed function in the production Supabase SQL Editor.
+
+| Discord role | Role ID | Portal effect |
+| --- | --- | --- |
+| Medical Service | `1382231790978076776` | Division: Medical Service |
+| Fire Department | `1338831133747707974` | Division: Fire Department |
+| Director | `1374658172450766908` | Position |
+| Deputy Director | `1374659075958112276` | Position |
+| Advisor | `1374659182992822292` | Position |
+| Chief | `1329347865381699602` | Position |
+| Deputy | `1382218155774181508` | Position |
+| Doctor - General Practitioner | `1382224822699819048` | Position (Medical Service) |
+| Doctor - Resident | `1382224741682778163` | Position (Medical Service) |
+| Doctor - Attending | `1338833106983194636` | Position (Medical Service) |
+| Medical Student | `1374707078286807060` | Position (Medical Service) |
+| First Responder | `1329343996425666592` | Position (Fire Department) |
+| Firefighter | `1354732065748287578` | Position (Fire Department) |
+| Lieutenant | `1482655729335799929` | Position (Fire Department) |
+| Captain | `1382217768283279381` | Position (Fire Department) |
+| Trainee | `1329342018048098374` | Login only; Trainee is the default position when no other position applies |
+| Admin, Human Resource, Finance, Event Staff, Public Relations, Paramedic | `1329427950201995284`, `1329347443132731422`, `1338833357093474328`, `1563870624911196180`, `1351563773135294474`, `1339080057322471454` | Login only |
+| Patient | `1338835105841676322` | Denied without a staff role |
+
+Position roles are synced on every login and are authoritative: a position assigned in the Admin Panel without the matching Discord role is removed at the member's next login. Specialties (Anesthesiology, Psychiatry, Neurosurgery, Traumatology, Forensic Medicine) have no Discord role and are kept. When a member has no division role, the division is inferred from division-specific position roles (for example Medical Student → Medical Service); conflicting medical and fire positions leave the division empty. No Discord role grants portal administrator privileges; `access_role` stays managed in the Admin Panel.
+
+### Environment variables
+
+Set these server-only variables in both local development (`.env.local`) and Vercel:
+
 - `DISCORD_GUILD_ID=1329133647852343356`
-- `DISCORD_VISITOR_ROLE_ID=1338835105841676322`: Visitor/Patient in SAHD EXE.
+- `DISCORD_PATIENT_ROLE_ID=1338835105841676322`
 - `DISCORD_VERIFICATION_SECRET`: at least 32 random characters; use the same value across instances of this deployment. Do not expose it using NEXT_PUBLIC.
 
-No bot is required. A 7-day HttpOnly, signed cookie records successful login verification, bound to the Supabase user, guild ID, and Visitor role ID. Every portal server client checks that proof. The proof contains no Discord token and cannot be reused by another account. Role changes are checked on the next OAuth login; this is not continuous Discord membership monitoring. After 7 days the user must sign in again. Changing the signing secret or role configuration invalidates existing proofs.
+`DISCORD_VISITOR_ROLE_ID` and `DISCORD_MEMBERSHIP_REQUIRED` are no longer read; remove them if present. Changing an environment variable in Vercel requires a new deployment.
 
-This application gate does not replace Supabase Auth or database RLS. Direct Supabase API clients must remain subject to database authorization; do not treat a callback check alone as a guild-based database policy. The Visitor/Patient ID is now configured. Enable the production gate only after the signing secret has been set in Vercel; changing an environment variable requires a new deployment. No Discord roles are automatically mapped to portal administrator privileges.
+### Login proof
+
+No bot is required. A 7-day HttpOnly, signed cookie records successful login verification, bound to the Supabase user, guild ID, and Patient role ID. Every portal server client checks that proof. The proof contains no Discord token and cannot be reused by another account. Role changes are checked on the next OAuth login; this is not continuous Discord membership monitoring. After 7 days the user must sign in again. Changing the signing secret or `DISCORD_PATIENT_ROLE_ID` invalidates existing proofs.
+
+The database also records each verified session (`verified_discord_sessions`, migration 038), and `is_active_member()` requires one, so direct Supabase API clients without a verified Discord login are refused by RLS. This complements Supabase Auth; it does not replace it.
 
 ## Landing page versus portal deployments
 
