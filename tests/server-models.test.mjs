@@ -16,7 +16,7 @@ const { prepareReport } = await import("../server/services/reports.ts");
 const { databaseMessage } = await import("../server/http/errors.ts");
 const { sql } = await import("drizzle-orm");
 
-let pg, db;
+let pg, db, sent;
 const people = {};
 const as = (name, work) => runAsMember(db, people[name], work);
 
@@ -44,7 +44,7 @@ const surgery = (extra = {}) => ({
 });
 
 before(async () => {
-	({ pg, db } = await createPortalDb());
+	({ pg, db, sent } = await createPortalDb());
 	await addMember("Ayu");
 	await addMember("Bima");
 	await addMember("Sari", { access: "Superadmin" });
@@ -64,6 +64,26 @@ test("the member role and claims never outlive their transaction", async () => {
 	const { rows } = await pg.query("select current_user as role, current_setting('request.jwt.claims', true) as claims");
 	assert.notEqual(rows[0].role, "authenticated");
 	assert.ok(!rows[0].claims);
+});
+
+test("identity is set in the same message as begin, and only from strict UUIDs", async () => {
+	sent.length = 0;
+	await as("Ayu", (tx) => members.listDirectory(tx));
+	assert.equal(sent.length, 2);
+	assert.match(sent[0], /^begin; select set_config/);
+	assert.equal(sent[1], "commit");
+	sent.length = 0;
+	const forged = { ...people.Ayu, session_id: "x', true); reset role; --" };
+	await assert.rejects(runAsMember(db, forged, (tx) => members.listDirectory(tx)), /Invalid member claims/);
+	assert.deepEqual(sent, []);
+});
+
+test("a failed transaction is rolled back and leaves no identity behind", async () => {
+	sent.length = 0;
+	await assert.rejects(as("Ayu", () => Promise.reject(new Error("stop"))), /stop/);
+	assert.equal(sent.at(-1), "rollback");
+	const { rows } = await pg.query("select current_user as role");
+	assert.notEqual(rows[0].role, "authenticated");
 });
 
 test("privileged tables stay closed to members even though the connection is privileged", async () => {

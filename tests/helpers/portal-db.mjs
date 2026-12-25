@@ -39,5 +39,16 @@ export async function createPortalDb() {
 			throw new Error(`${file}: ${error.message}`, { cause: error });
 		}
 	}
-	return { pg, db: drizzle(pg) };
+	const tx = drizzle(pg);
+	// Counted like round trips: runAsMember must stay at begin, the query and commit.
+	const sent = [];
+	const connect = async () => ({
+		tx,
+		run: async (text) => {
+			sent.push(text);
+			await pg.exec(text);
+		},
+		release() {},
+	});
+	return { pg, db: { connect }, sent };
 }
