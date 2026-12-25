@@ -8927,7 +8927,7 @@ html[data-sahd-theme="dark"] .portal .topbar {
 .report-member-popup [data-checked="true"] .report-member-check { background: var(--picker-accent, var(--primary)); border-color: var(--picker-accent, var(--primary)); color: #fff; }
 
 /* ==========================================================================
-   Date pickers (shadcn Calendar in a popover, framer-motion entrance): clean day cells,
+   Date pickers (shadcn Calendar in a popover, Motion entrance): clean day cells,
    today ringed, selection in the primary colour, and hour/minute selects instead of a native time input.
    ========================================================================== */
 :is(.report-calendar-popup, .report-date-popover) { border-radius: 16px !important; overflow: hidden; }

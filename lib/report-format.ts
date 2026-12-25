@@ -6,3 +6,6 @@ export function reportParagraphs(html:string):ReportRun[][]{
  function blocks(parent:Element){for(const el of Array.from(parent.children)){if(['UL','OL'].includes(el.tagName)){Array.from(el.children).forEach((li,i)=>{const prefix=el.tagName==='OL'?`${i+1}. `:'• ';rows.push([{text:prefix},...walk(li)])})}else if(el.tagName==='BLOCKQUOTE')blocks(el);else rows.push(walk(el))}}
  blocks(doc.body);return rows;
 }
+
+/** Escaped plain text as one HTML paragraph per line. */
+export function textHtml(text:string){return text.split('\n').map(line=>`<p>${line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>`).join('')}

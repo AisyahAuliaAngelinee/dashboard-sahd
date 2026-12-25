@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 // LazyMotion + m with domAnimation: same animations, smaller bundle than the full motion component.
-import { LazyMotion, domAnimation, m, AnimatePresence } from "framer-motion";
+import { LazyMotion, domAnimation, m, AnimatePresence } from "motion/react";
 import { SiteHeader, SiteFooter } from "./site-chrome";
 import { facilities, specialists } from "./medical-data";
 import LocationMap from "./location-map";

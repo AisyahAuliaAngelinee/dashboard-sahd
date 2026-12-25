@@ -13,7 +13,7 @@ import {useCallback,useEffect,useState} from 'react';import {useRouter} from 'ne
 import {Button} from '@/components/animate-ui/components/buttons/button';
 import {DropdownMenu,DropdownMenuTrigger,DropdownMenuContent,DropdownMenuItem} from '@/components/ui/dropdown-menu';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
-import {usePortal} from './provider';import {ReportSelect} from './report-fields';import ReportDateRange from './report-date-range';import AnnouncementEditor from './announcement-editor';import {AnnouncementContent} from './announcement-content';
+import {usePortal} from './provider';import {ReportSelect} from './report-fields';import ReportDateRange from './report-date-range';import {AnnouncementEditor} from './lazy-editors';import {AnnouncementContent} from './announcement-content';
 import {emptyDocument,filterAnnouncements,validAnnouncement,validDocument,type AnnouncementRow,type RichNode} from '@/lib/announcement';import type {Period} from '@/lib/analytics';
 import {InlineAlert} from '@/components/portal/inline-alert';
 import {BlockSkeleton,TableRowsSkeleton} from '@/components/portal/skeleton-handoff';

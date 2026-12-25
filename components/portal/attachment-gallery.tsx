@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useRef, type ReactNode} from 'react';
-import {motion} from 'framer-motion';
+import {motion} from 'motion/react';
 import Viewer from 'viewerjs';
 import 'viewerjs/dist/viewer.css';
 import {ExternalLink, FileText, Link as LinkIcon, Maximize2, Trash2} from 'lucide-react';

@@ -1,5 +1,5 @@
 'use client';
-import {motion} from 'framer-motion';
+import {motion} from 'motion/react';
 import {Dices, HeartPulse} from 'lucide-react';
 import {Button} from '@/components/animate-ui/components/buttons/button';
 import {VITAL_KEYS, type VitalPhase} from '@/lib/medical-report';

@@ -1,6 +1,6 @@
 'use client';
 import type {ReactNode} from 'react';
-import {AnimatePresence,motion} from 'framer-motion';
+import {AnimatePresence,motion} from 'motion/react';
 import {Skeleton} from '@/components/ui/skeleton';
 
 const EASE=[.22,1,.36,1] as const;

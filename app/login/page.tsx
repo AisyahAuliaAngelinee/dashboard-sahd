@@ -3,13 +3,15 @@ import "@/app/portal.css";
 import Link from "next/link";
 import { ShieldCheck, HeartPulse } from "lucide-react";
 import { redirect } from "next/navigation";
-import { serverClient, demoAllowed } from "@/lib/supabase/server";
+import { demoAllowed } from "@/lib/supabase/server";
+import { currentMember } from "@/server/auth/member";
 import LoginForm from "@/components/auth/login-form";
 import LoginGallery from "@/components/auth/login-gallery";
 export const metadata = { title: "Login | SAHD Operations" };
 export default async function LoginPage() {
-	const client = await serverClient();
-	if (client && (await client.auth.getUser()).data.user) redirect("/dashboard");
+	// The login form must still open when the database is unavailable.
+	const member = await currentMember().catch(() => null);
+	if (member) redirect("/dashboard");
 	return (
 		<div className="portal login-shell">
 			<aside className="login-story">

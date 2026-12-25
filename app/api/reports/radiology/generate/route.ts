@@ -1,7 +1,7 @@
-import {permissions} from '@/lib/access-policy';
-import type {Profile} from '@/lib/portal-data';
 import {geminiGenerate} from '@/lib/gemini';
-import {serverClient, validOrigin, missingClientResponse} from '@/lib/supabase/server';
+import {ensure, HttpError} from '@/server/http/errors';
+import {memberRoute} from '@/server/http/route';
+import {readJson} from '@/server/http/validate';
 
 export const maxDuration = 30;
 
@@ -10,20 +10,10 @@ export const maxDuration = 30;
  * into one prompt (study, region and expected findings). The user generates the image elsewhere and
  * attaches it manually; nothing is stored here.
  */
-export async function POST(request: Request) {
-	if (!validOrigin(request)) return Response.json({error: 'Origin tidak valid.'}, {status: 403});
-	const client = await serverClient();
-	if (!client) return missingClientResponse();
-	const {
-		data: {user},
-	} = await client.auth.getUser();
-	if (!user) return Response.json({error: 'Login diperlukan.'}, {status: 401});
-	const {data: profile} = await client.from('profiles').select('division,role,job_title,access_role').eq('id', user.id).single();
-	if (!profile || !permissions({id: user.id, name: '', division: profile.division || '', role: profile.role, position: profile.job_title, accessRole: profile.access_role, teams: [], providers: [], avatar: '', notifications: true} as Profile).medicalWrite)
-		return Response.json({error: 'Akses anggota aktif diperlukan.'}, {status: 403});
-	if (!process.env.GEMINI_API_KEY) return Response.json({error: 'Admin perlu mengisi GEMINI_API_KEY di server.'}, {status: 503});
+export const POST = memberRoute({failure: 'Saran prompt radiologi gagal dibuat.', can: 'medicalWrite'}, async ({request}) => {
+	ensure(process.env.GEMINI_API_KEY, 503, 'Admin perlu mengisi GEMINI_API_KEY di server.');
 
-	const body = await request.json().catch(() => null);
+	const body = await readJson(request);
 	const text = (key: string, max: number) => (typeof body?.[key] === 'string' ? body[key].trim().slice(0, max) : '');
 	const caseText = [
 		['Judul', text('title', 300)],
@@ -35,7 +25,7 @@ export async function POST(request: Request) {
 		.filter(([, value]) => value)
 		.map(([label, value]) => `${label}: ${value}`)
 		.join('\n');
-	if (!caseText) return Response.json({error: 'Isi judul atau anamnesis terlebih dahulu.'}, {status: 400});
+	ensure(caseText, 400, 'Isi judul atau anamnesis terlebih dahulu.');
 
 	try {
 		const planned = await geminiGenerate(
@@ -58,8 +48,8 @@ ${caseText}`,
 		const region = typeof plan?.region === 'string' ? plan.region.slice(0, 60) : '';
 		const prompt = typeof plan?.prompt === 'string' && plan.prompt.trim() ? plan.prompt.trim().slice(0, 2000) : '';
 		if (!prompt) throw new Error('Gemini tidak mengembalikan prompt radiologi.');
-		return Response.json({modality, region, prompt});
+		return {modality, region, prompt};
 	} catch (e) {
-		return Response.json({error: e instanceof Error ? e.message : 'Saran prompt radiologi gagal dibuat.'}, {status: 502});
+		throw new HttpError(502, e instanceof Error ? e.message : 'Saran prompt radiologi gagal dibuat.');
 	}
-}
+});

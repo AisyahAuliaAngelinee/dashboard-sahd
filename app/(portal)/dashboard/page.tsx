@@ -10,7 +10,7 @@ import { LocalizedView } from "@/components/portal/localized-view";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "motion/react";
 import dynamic from "next/dynamic";
 import {
 	ArrowUpRight,

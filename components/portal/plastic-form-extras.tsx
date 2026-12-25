@@ -1,5 +1,5 @@
 'use client';
-import {AnimatePresence, motion} from 'framer-motion';
+import {AnimatePresence, motion} from 'motion/react';
 import {GlideGroup,GlidePill} from '@/components/portal/glide-pill';
 import {Dices, Plus, Trash2, UserRoundPlus} from 'lucide-react';
 import {Button} from '@/components/ui/button';

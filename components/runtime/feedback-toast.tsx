@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState,type SetStateAction} from 'react';
 import {createPortal} from 'react-dom';
-import {AnimatePresence,motion} from 'framer-motion';
+import {AnimatePresence,motion} from 'motion/react';
 import {AlertCircle,CheckCircle2,Info,X} from 'lucide-react';
 type Kind='error'|'notice'|'success';
 type Feedback={message:string;kind:Kind};

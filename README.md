@@ -50,6 +50,7 @@ Gunakan `.env.local` untuk development dan **Vercel → Project Settings → Env
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://ghillblstwkbkxuoqqkw.supabase.co` | `https://hfcpsevrffbzqskfwnno.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `<publishable key Supabase development>` | `<publishable key Supabase production>` |
+| `DATABASE_URL` | `<connection string Transaction pooler Supabase development>` | `<connection string Transaction pooler Supabase production>` |
 | `SAHD_APP_URL` | `http://127.0.0.1:8766` | `https://dashboard-sahd.vercel.app` |
 | `GEMINI_API_KEY` | `<Gemini API key untuk development>` | `<Gemini API key untuk production>` |
 | `GEMINI_TEXT_MODEL` | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
@@ -63,6 +64,7 @@ Gunakan `.env.local` untuk development dan **Vercel → Project Settings → Env
 | `VAPID_SUBJECT` | `https://dashboard-sahd.vercel.app` | `https://dashboard-sahd.vercel.app` |
 
 - **Supabase:** Salin publishable key dan legacy `service_role` dari **Project Settings → API Keys**, dari proyek yang sesuai. `service_role` hanya untuk server dan digunakan antara lain untuk push serta pembersihan lampiran.
+- **Database (Drizzle):** `DATABASE_URL` wajib untuk portal staf. Salin dari **Supabase → Connect → Transaction pooler** (port `6543`) dan isi password database. Koneksi ini dapat melewati RLS, jadi hanya untuk server dan jangan pernah memakai awalan `NEXT_PUBLIC_`. Tempatkan region Vercel Functions sama dengan region Supabase karena setiap transaksi memerlukan beberapa perjalanan ke database.
 - **Gemini:** Ambil key dari Google AI Studio. Tanpa key, Case Assistant tidak dapat menghasilkan atau menerjemahkan hasil.
 - **Cron dan verifikasi Discord:** Buat masing-masing secret terpisah dengan `openssl rand -hex 32`. Cron menggunakan `CRON_SECRET` untuk endpoint pembersihan lampiran.
 - **Push Announcement:** Buat pasangan VAPID sekali dengan `npx web-push generate-vapid-keys` jika belum ada. Untuk production yang sudah berjalan, gunakan pasangan yang sudah disimpan agar langganan push lama tetap berlaku.
@@ -109,7 +111,7 @@ Untuk memperbarui build, terapkan `scripts/patches/human-atlas-portal.patch` pad
 
 Rincian lengkap per file dan baris ada di [docs/UPDATE-2026-12-19.md](docs/UPDATE-2026-12-19.md).
 
-- **Interaksi** — Skeleton memudar ke konten, menu muncul dari arah pemicunya, tab dan toggle memakai pill yang meluncur, toast dan alert baru dengan framer-motion.
+- **Interaksi** — Skeleton memudar ke konten, menu muncul dari arah pemicunya, tab dan toggle memakai pill yang meluncur, toast dan alert baru dengan Motion.
 - **Surgery** — Monitoring Before/After dengan TTV acak sesuai kasus, catatan kustom di Step 3, tombol Step 3 dua baris, consent tampil sebagai tile dengan preview dan dialog tambah, autofill dari consent, serta saran prompt radiology dari Gemini.
 - **Editor** — Bullet dan numbered list tetap tampil di preview dan export.
 - **Lampiran** — Hanya PNG, JPG/JPEG, WEBP, PDF, dan DOCX; isi file diperiksa di server. Migrasi `042_report_attachment_formats.sql` sudah dijalankan di development dan production sehingga PDF/DOCX diterima di Surgery.
@@ -122,6 +124,15 @@ Rincian lengkap per file dan baris ada di [docs/UPDATE-2026-12-19.md](docs/UPDAT
 ## Struktur proyek
 
 ```text
+server/                      Backend portal (MVC)
+  controllers/               Memeriksa input dan menyusun respons API
+  services/                  Aturan bisnis, tautan file, data awal portal
+  models/                    Query Drizzle per fitur
+  auth/member.ts             Satu-satunya pemeriksaan login anggota
+  cache/shared.ts            Cache data yang sama untuk semua anggota
+  db/                        Koneksi, skema, dan transaksi dengan RLS
+  http/                      Pembungkus route, validasi, dan error
+lib/use-records.ts           Cache daftar di browser (SWR)
 app/
   layout.tsx                 Metadata, favicon, dan layout utama
   page.tsx                   Beranda
@@ -144,6 +155,8 @@ public/
   vehicles/                   Gambar armada
   racing/                     Foto dan portrait tim balap
 ```
+
+File di `app/api/` hanya mengekspor controller. Query anggota selalu lewat `member.db(...)`, yang menjalankan transaksi sebagai role `authenticated` sehingga RLS tetap berlaku. Simpan di cache bersama hanya data yang sama untuk semua anggota aktif, lalu panggil `invalidate(tag)` setelah menulis. Migration tetap berupa SQL di `supabase/migrations/`; jika kolom berubah, sesuaikan `server/db/schema.ts`.
 
 Untuk menambah foto, simpan foto dan thumbnail di `public/gallery/`, kemudian tambahkan `src` dan deskripsi `alt` pada `app/gallery-photos.json`. Thumbnail memakai nama file foto dengan akhiran `-thumb.webp`. Logo navbar dan favicon sama-sama memakai `public/sahd-logo.webp`.
 

@@ -7,7 +7,7 @@ import {canManageMembers} from '@/lib/member-directory';
 import {LocalizedView} from '@/components/portal/localized-view';
 
 import {usePreferences} from './preferences';
-import { useEffect,useState,useRef } from 'react';import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';import Link from 'next/link';import {usePathname,useRouter} from 'next/navigation';
+import { useEffect,useState,useRef } from 'react';import {AnimatePresence,motion,useReducedMotion} from 'motion/react';import Link from 'next/link';import {usePathname,useRouter} from 'next/navigation';
 import DemoPreviewBar from './demo-preview-bar';
 import { Hash,PanelLeft,LayoutDashboard,FileText,Flame,ClipboardCheck,Sparkles,CalendarDays,Megaphone,Trash2,Search,Bell,ChevronDown,LogOut,Settings,Menu,X,ArrowUpRight,Info,Languages,Sun,Moon,Box,ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';import { Dialog,DialogContent,DialogTitle,DialogDescription } from '@/components/ui/dialog';import {DropdownMenu,DropdownMenuTrigger,DropdownMenuContent,DropdownMenuItem} from '@/components/ui/dropdown-menu';

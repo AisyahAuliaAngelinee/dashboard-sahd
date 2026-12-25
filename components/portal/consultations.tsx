@@ -44,10 +44,14 @@ type Request = {
   history_deleted_at: string | null;
 };
 export default function Consultations({ detailId: initialId }: { detailId?: string }) {
-  const { mode, notices, markConsultationRead } = usePortal(),
+  const { mode, notices, appointments, markConsultationRead } = usePortal(),
     { language } = usePreferences(),
     t = (en: string, id: string) => (language === "id" ? id : en);
   const loaded = useRef(false);
+  // Portal refreshes create new arrays every time; reload the inbox only when their content changed.
+  const changes = [...notices, ...appointments]
+    .map((item) => item.id + ("status" in item ? item.status : ""))
+    .join();
   const inboxRef = useRef<HTMLDivElement>(null);
   usePageFirstScroll(inboxRef);
   const [rows, setRows] = useState<Request[]>([]),
@@ -130,7 +134,7 @@ export default function Consultations({ detailId: initialId }: { detailId?: stri
     return () => {
       active = false;
     };
-  }, [mode, notices]);
+  }, [mode, changes]);
   // Conversations with an update the doctor has not opened yet (their message notifications are unread).
   const unreadIds = new Set(
     notices

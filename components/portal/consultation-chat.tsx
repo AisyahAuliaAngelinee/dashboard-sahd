@@ -216,8 +216,12 @@ export default function ConsultationChat({
     refreshRef.current = refresh;
     void refresh();
     // Recover missed events, interrupted sockets, expiry, and changes made outside the app.
+    // While the live channel is connected this is only a safety net, so it runs once a minute.
+    let tick = 0;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      tick++;
+      const due = !channelRef.current || tick % 4 === 0;
+      if (due && document.visibilityState === "visible") void refresh();
     }, 15000);
     const visible = () => {
       if (document.visibilityState === "visible") void refresh();

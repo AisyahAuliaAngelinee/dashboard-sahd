@@ -1,6 +1,6 @@
 'use client';
 import {useId,type ReactNode} from 'react';
-import {LayoutGroup,motion} from 'framer-motion';
+import {LayoutGroup,motion} from 'motion/react';
 
 /** Scopes a set of toggle buttons so their active pill glides between them (tap pill glide). */
 export function GlideGroup({children}:{children:ReactNode}){const id=useId();return <LayoutGroup id={id}>{children}</LayoutGroup>}

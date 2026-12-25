@@ -3,7 +3,7 @@ import {LocalizedView} from '@/components/portal/localized-view';
 
 import {useState} from 'react';
 import {CalendarIcon,Check,ChevronDown,UsersRound,X} from 'lucide-react';
-import {AnimatePresence,motion} from 'framer-motion';
+import {AnimatePresence,motion} from 'motion/react';
 import {Calendar} from '@/components/ui/calendar';
 import {Popover,PopoverContent,PopoverTrigger} from '@/components/ui/popover';
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectGroup,SelectItem} from '@/components/ui/select';

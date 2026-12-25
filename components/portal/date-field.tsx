@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
-import {motion} from 'framer-motion';
+import {motion} from 'motion/react';
 import {CalendarIcon, Clock} from 'lucide-react';
 import {autoUpdate, flip, offset, shift, size, useDismiss, useFloating, useInteractions} from '@floating-ui/react';
 import {Calendar} from '@/components/ui/calendar';
@@ -15,7 +15,7 @@ const parseIso = (value: string) => {
 };
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-/** The popover body fades and slides in (framer-motion) for every date picker. */
+/** The popover body fades and slides in (Motion) for every date picker. */
 export function PickerMotion({children}: {children: React.ReactNode}) {
 	return (
 		<motion.div initial={{opacity: 0, y: -6, scale: 0.98}} animate={{opacity: 1, y: 0, scale: 1}} transition={{duration: 0.16, ease: 'easeOut'}}>

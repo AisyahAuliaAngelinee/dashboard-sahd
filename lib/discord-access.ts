@@ -5,8 +5,8 @@ import type {User} from '@supabase/supabase-js';
 import {checkDiscordMembership,type DiscordAccess} from './discord-membership';
 import {createDiscordTicket,validDiscordTicket,DISCORD_TICKET_TTL} from './discord-ticket';
 const cookieName='sahd-discord-membership';
-const context=(user:User)=>({userId:user.id,guildId:process.env.DISCORD_GUILD_ID||'',patientRoleId:process.env.DISCORD_PATIENT_ROLE_ID||''});
-export async function hasDiscordAccess(user:User){return validDiscordTicket((await cookies()).get(cookieName)?.value,context(user),process.env.DISCORD_VERIFICATION_SECRET)}
+const context=(user:Pick<User,'id'>)=>({userId:user.id,guildId:process.env.DISCORD_GUILD_ID||'',patientRoleId:process.env.DISCORD_PATIENT_ROLE_ID||''});
+export async function hasDiscordAccess(user:Pick<User,'id'>){return validDiscordTicket((await cookies()).get(cookieName)?.value,context(user),process.env.DISCORD_VERIFICATION_SECRET)}
 export async function verifyDiscordLogin(user:User,providerToken:string|undefined,sessionId:string|undefined):Promise<DiscordAccess>{
  if(!process.env.DISCORD_VERIFICATION_SECRET||process.env.DISCORD_VERIFICATION_SECRET.length<32)return {allowed:false,reason:'discord_verification_unavailable'};
  const identity=user.identities?.find(identity=>identity.provider==='discord');

@@ -1,5 +1,5 @@
 'use client';
-import {AnimatePresence,motion} from 'framer-motion';
+import {AnimatePresence,motion} from 'motion/react';
 import {AlertCircle,CheckCircle2,Info,TriangleAlert} from 'lucide-react';
 import {Alert,AlertDescription,AlertTitle} from '@/components/ui/alert';
 import {feedbackKind} from '@/components/runtime/feedback-toast';

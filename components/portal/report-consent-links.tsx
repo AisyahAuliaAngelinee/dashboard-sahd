@@ -9,7 +9,7 @@ import {AttachmentGallery} from './attachment-gallery';
 import ConsentImagePreview from './consent-image-preview';
 import {InlineAlert} from './inline-alert';
 import {ListSkeleton, SkeletonHandoff} from './skeleton-handoff';
-import {usePortal} from './provider';
+import {useRecords} from '@/lib/use-records';
 import {matchingConsentLinks} from '@/lib/report-consent';
 import type {ConsentRow} from '@/lib/consent-list';
 import type {MedicalDraft, ConsentLink} from '@/lib/medical-report';
@@ -22,43 +22,12 @@ const dateOf = (row?: ConsentRow) => (row?.created_at ? new Date(row.created_at)
  * until the user removes or adds one by hand; after that the list is kept as the user left it.
  */
 export default function ReportConsentLinks({draft, onChange, readOnly = false}: {draft: MedicalDraft; onChange: (links: ConsentLink[], manual?: boolean) => void; readOnly?: boolean}) {
-	const {mode, profile} = usePortal();
-	const [rows, setRows] = useState<ConsentRow[]>([]),
-		[message, setMessage] = useFeedbackState('', 'error'),
-		[loaded, setLoaded] = useState(false),
-		[preview, setPreview] = useState<ConsentRow | null>(null),
+	const [message, setMessage] = useFeedbackState('', 'error');
+	const {rows, loading} = useRecords<ConsentRow>('consents', setMessage);
+	const loaded = !loading;
+	const [preview, setPreview] = useState<ConsentRow | null>(null),
 		[picking, setPicking] = useState(false),
 		[query, setQuery] = useState('');
-
-	useEffect(() => {
-		let active = true;
-		setLoaded(false);
-		setMessage('');
-		async function load() {
-			try {
-				let consents: ConsentRow[];
-				if (mode === 'demo') {
-					await new Promise(r => setTimeout(r, 350));
-					consents = JSON.parse(localStorage.getItem(`sahd-consents:${profile.id}`) || '[]');
-				} else {
-					const r = await fetch('/api/consents');
-					const d = await r.json();
-					if (!r.ok) throw Error(d.error);
-					consents = d.consents;
-				}
-				if (active) setRows(consents);
-			} catch (e) {
-				if (active) setMessage(e instanceof Error ? e.message : 'Consent tidak dapat dimuat.');
-			} finally {
-				if (active) setLoaded(true);
-			}
-		}
-		void load();
-		return () => {
-			active = false;
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [mode, profile.id]);
 
 	const matched = useMemo(() => matchingConsentLinks(draft.fields['Patient Name'] || '', rows), [draft.fields, rows]);
 	useEffect(() => {

@@ -4,9 +4,9 @@ import {LocalizedView} from '@/components/portal/localized-view';
 import {useEffect} from 'react';
 import {useEditor,EditorContent} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import {textHtml} from '@/lib/report-format';
 import {ReportDocumentLines} from './report-document-lines';
 import {Bold,Italic,Underline,List,ListOrdered,Heading2,Quote,Undo,Redo,Strikethrough} from 'lucide-react';
-export function textHtml(text:string){return text.split('\n').map(line=>`<p>${line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>`).join('')}
 type DocNode={type?:string;text?:string;attrs?:Record<string,unknown>;content?:DocNode[]};
 /** Plain text of the editor content that keeps list markers ("- " and "1. "), nested lists indented. */
 export function editorText(doc:DocNode){
